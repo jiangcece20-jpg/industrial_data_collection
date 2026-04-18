@@ -1,0 +1,3188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AI找数 App</title>
+<style>
+/* ===== Reset ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: #e8eaf0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif; }
+
+/* ===== Phone Frame ===== */
+.phone-wrap {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 100vh; padding: 24px 16px;
+}
+.phone {
+  width: 390px;
+  height: min(880px, calc(100vh - 48px));
+  background: #fff;
+  border-radius: 50px;
+  box-shadow: 0 0 0 10px #1a1a2e, 0 0 0 12px #2d2d44, 0 30px 80px rgba(0,0,0,0.4);
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===== Status Bar ===== */
+.status-bar {
+  height: 44px; background: #fff;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 24px 0;
+  flex-shrink: 0; z-index: 50;
+}
+.status-time { font-size: 15px; font-weight: 600; color: #1a1a2e; }
+.status-icons { display: flex; gap: 6px; align-items: center; }
+.status-icons svg { display: block; }
+
+/* ===== Dynamic Island ===== */
+.dynamic-island {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  width: 120px; height: 34px; background: #1a1a2e; border-radius: 20px; z-index: 60;
+}
+
+/* ===== Screen ===== */
+.screen {
+  flex: 1; overflow: hidden; position: relative;
+  display: flex; flex-direction: column;
+}
+
+/* ===== Page Wrapper (excludes tabbar) ===== */
+.page-area {
+  flex: 1; min-height: 0; position: relative; overflow: hidden;
+  display: flex; flex-direction: column;
+}
+
+/* ===== Pages ===== */
+.page { display: none; flex-direction: column; height: 100%; }
+.page.active { display: flex; }
+
+/* ===== Scroll Area ===== */
+.scroll-area {
+  flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+}
+.scroll-area::-webkit-scrollbar { display: none; }
+
+/* ===== Bottom Tab Bar ===== */
+.tabbar {
+  height: 82px; background: #fff;
+  border-top: 1px solid #f0f0f5;
+  display: flex; align-items: flex-start; justify-content: space-around;
+  padding: 10px 0 0;
+  flex-shrink: 0;
+  box-shadow: 0 -4px 20px rgba(0,0,0,0.06);
+  z-index: 100;
+  position: relative;
+}
+
+/* ===== 随手采 FAB ===== */
+.fab-quick-capture {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f97316, #ef4444);
+  box-shadow: 0 4px 16px rgba(249,115,22,0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 110;
+  transition: transform 0.15s, box-shadow 0.15s;
+  border: 3px solid #fff;
+}
+.fab-quick-capture:active {
+  transform: translateX(-50%) scale(0.92);
+  box-shadow: 0 2px 8px rgba(249,115,22,0.35);
+}
+.fab-quick-capture .fab-icon { font-size: 20px; line-height: 1; }
+.fab-quick-capture .fab-label { font-size: 8px; color: #fff; font-weight: 700; margin-top: 1px; letter-spacing: 0.3px; }
+.tab-item {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  cursor: pointer; padding: 0 8px; min-width: 60px;
+  transition: all 0.15s;
+}
+.tab-icon { font-size: 22px; line-height: 1; }
+.tab-label { font-size: 10px; color: #94a3b8; font-weight: 500; }
+.tab-item.active .tab-label { color: #2563eb; }
+.tab-item.active .tab-icon-wrap { position: relative; }
+.tab-dot {
+  position: absolute; top: -2px; right: -4px;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #dc2626; border: 1.5px solid #fff;
+}
+
+/* ===== Nav Header ===== */
+.nav-header {
+  height: 52px; background: #fff;
+  display: flex; align-items: center; padding: 0 16px;
+  border-bottom: 1px solid #f0f0f5; flex-shrink: 0;
+  position: relative;
+}
+.nav-title { font-size: 17px; font-weight: 700; color: #1a1a2e; flex: 1; text-align: center; }
+.nav-back {
+  width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; border-radius: 50%; transition: background 0.15s;
+}
+.nav-back:active { background: #f1f5f9; }
+.nav-right { width: 36px; display: flex; justify-content: flex-end; }
+
+/* ===== Color Tokens ===== */
+:root {
+  --primary: #2563eb;
+  --primary-light: #dbeafe;
+  --accent: #0ea5e9;
+  --success: #16a34a;
+  --warning: #d97706;
+  --danger: #dc2626;
+  --gray-50: #f8fafc;
+  --gray-100: #f1f5f9;
+  --gray-200: #e2e8f0;
+  --gray-300: #cbd5e1;
+  --gray-400: #94a3b8;
+  --gray-500: #64748b;
+  --gray-600: #475569;
+  --gray-700: #334155;
+  --gray-800: #1e293b;
+  --gray-900: #0f172a;
+}
+
+/* ===== Shared Components ===== */
+.badge {
+  display: inline-flex; align-items: center;
+  padding: 2px 7px; border-radius: 20px;
+  font-size: 10px; font-weight: 500; white-space: nowrap;
+}
+.badge-blue { background: var(--primary-light); color: var(--primary); }
+.badge-green { background: #dcfce7; color: var(--success); }
+.badge-orange { background: #fef3c7; color: var(--warning); }
+.badge-red { background: #fee2e2; color: var(--danger); }
+.badge-gray { background: var(--gray-100); color: var(--gray-500); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  padding: 9px 16px; border-radius: 10px;
+  font-size: 13px; font-weight: 600; border: none; cursor: pointer;
+  transition: all 0.15s; -webkit-tap-highlight-color: transparent;
+}
+.btn:active { transform: scale(0.97); opacity: 0.9; }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-outline { background: #fff; color: var(--primary); border: 1.5px solid var(--primary); }
+.btn-ghost { background: var(--gray-100); color: var(--gray-700); }
+.btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+.btn-full { width: 100%; }
+
+.card {
+  background: #fff; border-radius: 16px;
+  padding: 14px 16px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+.section-title {
+  font-size: 15px; font-weight: 700; color: var(--gray-800);
+  margin-bottom: 12px;
+}
+
+.divider { height: 1px; background: var(--gray-100); margin: 12px 0; }
+
+.tag {
+  display: inline-flex; align-items: center;
+  padding: 5px 12px; border-radius: 20px;
+  font-size: 12px; background: var(--gray-100); color: var(--gray-600);
+  cursor: pointer; transition: all 0.15s;
+}
+.tag.active, .tag:active { background: var(--primary-light); color: var(--primary); }
+
+/* ===== Search Input ===== */
+.search-bar {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--gray-100); border-radius: 12px;
+  padding: 10px 14px;
+}
+.search-bar input {
+  flex: 1; background: none; border: none; outline: none;
+  font-size: 14px; color: var(--gray-800);
+}
+.search-bar input::placeholder { color: var(--gray-400); }
+
+/* ===== Toggle ===== */
+.toggle {
+  width: 44px; height: 26px; border-radius: 13px;
+  background: var(--gray-300); position: relative;
+  cursor: pointer; transition: background 0.2s; flex-shrink: 0;
+}
+.toggle.on { background: var(--primary); }
+.toggle::after {
+  content: ''; position: absolute; top: 3px; left: 3px;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; transition: left 0.2s;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+}
+.toggle.on::after { left: 21px; }
+
+/* ===== Progress ===== */
+.progress-bar { height: 6px; border-radius: 3px; background: var(--gray-200); overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 3px; background: var(--primary); }
+
+/* ===== Timeline ===== */
+.timeline { position: relative; padding-left: 18px; }
+.timeline::before { content: ''; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 2px; background: var(--gray-200); }
+.timeline-item { position: relative; margin-bottom: 14px; }
+.timeline-dot { position: absolute; left: -15px; top: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--primary); border: 2px solid #fff; box-shadow: 0 0 0 2px var(--primary); }
+.timeline-dot.gray { background: var(--gray-400); box-shadow: 0 0 0 2px var(--gray-400); }
+
+/* ===== Risk Bar ===== */
+.risk-bar { height: 5px; border-radius: 3px; background: var(--gray-200); overflow: hidden; }
+.risk-fill { height: 100%; border-radius: 3px; }
+
+/* ===== Toast ===== */
+#toast {
+  position: absolute; bottom: 100px; left: 50%; transform: translateX(-50%) translateY(10px);
+  background: rgba(30,41,59,0.92); color: #fff;
+  padding: 9px 20px; border-radius: 20px;
+  font-size: 13px; z-index: 9999; opacity: 0;
+  transition: all 0.25s; pointer-events: none;
+  white-space: nowrap;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ===== Modal Sheet ===== */
+.sheet-overlay {
+  display: none; position: absolute; inset: 0;
+  background: rgba(0,0,0,0.4); z-index: 200;
+  align-items: flex-end;
+}
+.sheet-overlay.open { display: flex; }
+.sheet {
+  background: #fff; border-radius: 24px 24px 0 0;
+  padding: 0 0 30px;
+  width: 100%; max-height: 85%;
+  overflow-y: auto;
+  animation: slideUp 0.3s ease;
+}
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.sheet-handle {
+  width: 40px; height: 4px; background: var(--gray-300); border-radius: 2px;
+  margin: 12px auto 16px;
+}
+.sheet-title {
+  font-size: 17px; font-weight: 700; color: var(--gray-800);
+  padding: 0 20px 16px; border-bottom: 1px solid var(--gray-100);
+  margin-bottom: 16px;
+}
+.sheet-body { padding: 0 20px; }
+
+/* ===== Form ===== */
+.form-group { margin-bottom: 14px; }
+.form-label { font-size: 13px; font-weight: 600; color: var(--gray-700); margin-bottom: 6px; display: block; }
+.form-input, .form-select, .form-textarea {
+  width: 100%; padding: 11px 14px;
+  border: 1.5px solid var(--gray-200); border-radius: 12px;
+  font-size: 14px; color: var(--gray-800); background: #fff;
+  outline: none; -webkit-appearance: none;
+}
+.form-input:focus, .form-select:focus { border-color: var(--primary); }
+.form-textarea { resize: none; min-height: 80px; }
+
+.check-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--gray-100); }
+.check-row:last-child { border-bottom: none; }
+.check-row input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--primary); }
+.check-row span { font-size: 14px; color: var(--gray-700); }
+
+/* ===== HOME PAGE ===== */
+.home-header {
+  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 60%, #0ea5e9 100%);
+  padding: 16px 20px 20px;
+  flex-shrink: 0;
+}
+.home-header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.home-logo { font-size: 20px; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 6px; }
+.home-logo-sub { font-size: 11px; font-weight: 400; color: rgba(255,255,255,0.7); margin-top: 1px; }
+.home-avatar {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: rgba(255,255,255,0.25); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700;
+}
+.home-search-wrap { background: rgba(255,255,255,0.15); border-radius: 14px; padding: 11px 14px; display: flex; align-items: center; gap: 10px; }
+.home-search-wrap input { flex: 1; background: none; border: none; outline: none; font-size: 14px; color: #fff; }
+.home-search-wrap input::placeholder { color: rgba(255,255,255,0.65); }
+
+.home-content { padding: 16px; }
+
+.scene-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+.scene-card {
+  background: #fff; border-radius: 14px; padding: 14px 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  cursor: pointer; transition: all 0.15s;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.scene-card:active { transform: scale(0.97); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+.scene-icon { font-size: 22px; }
+.scene-name { font-size: 13px; font-weight: 700; color: var(--gray-800); line-height: 1.3; }
+.scene-desc { font-size: 11px; color: var(--gray-500); line-height: 1.4; }
+
+.stat-row { display: flex; gap: 10px; margin-bottom: 20px; }
+.stat-mini {
+  flex: 1; background: #fff; border-radius: 12px; padding: 12px;
+  text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+.stat-mini .val { font-size: 18px; font-weight: 800; color: var(--primary); }
+.stat-mini .lbl { font-size: 10px; color: var(--gray-500); margin-top: 2px; }
+
+.hot-section { margin-bottom: 20px; }
+.hot-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px; background: #fff; border-radius: 12px;
+  margin-bottom: 8px; cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+}
+.hot-item:active { background: var(--gray-50); }
+.hot-rank { width: 22px; height: 22px; border-radius: 6px; background: var(--gray-100); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--gray-500); flex-shrink: 0; }
+.hot-rank.top { background: var(--primary); color: #fff; }
+.hot-text { flex: 1; font-size: 13px; color: var(--gray-700); }
+.hot-count { font-size: 11px; color: var(--gray-400); }
+
+/* ===== SEARCH PAGE ===== */
+.search-header { background: #fff; padding: 12px 16px; flex-shrink: 0; border-bottom: 1px solid var(--gray-100); }
+.search-type-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; margin-top: 10px; }
+.search-type-tabs::-webkit-scrollbar { display: none; }
+.search-type-tab {
+  padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 500;
+  background: var(--gray-100); color: var(--gray-600); white-space: nowrap;
+  cursor: pointer; flex-shrink: 0; transition: all 0.15s;
+}
+.search-type-tab.active { background: var(--primary); color: #fff; }
+
+.result-item {
+  background: #fff; border-radius: 14px; padding: 14px 16px;
+  margin-bottom: 10px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  cursor: pointer;
+}
+.result-item:active { background: var(--gray-50); }
+.result-title { font-size: 14px; font-weight: 700; color: var(--gray-800); margin-bottom: 6px; }
+.result-badges { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 6px; }
+.result-desc { font-size: 12px; color: var(--gray-500); line-height: 1.5; margin-bottom: 10px; }
+.result-footer { display: flex; align-items: center; justify-content: space-between; }
+.result-price { font-size: 15px; font-weight: 700; color: var(--primary); }
+.result-actions { display: flex; gap: 6px; }
+
+.ai-tip {
+  background: linear-gradient(135deg, #eff6ff, #f0f9ff);
+  border: 1px solid #bfdbfe; border-radius: 14px; padding: 14px 16px;
+  margin-bottom: 12px;
+}
+.ai-tip-title { font-size: 13px; font-weight: 700; color: var(--primary); margin-bottom: 6px; display: flex; align-items: center; gap: 5px; }
+.ai-tip-body { font-size: 12px; color: var(--gray-700); line-height: 1.6; }
+
+/* ===== INSIGHT PAGE ===== */
+.company-card {
+  background: linear-gradient(135deg, #1d4ed8, #2563eb);
+  padding: 20px 20px 24px; flex-shrink: 0;
+}
+.company-logo-wrap { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 12px; }
+.company-logo {
+  width: 52px; height: 52px; border-radius: 14px;
+  background: rgba(255,255,255,0.25); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; font-weight: 800; flex-shrink: 0;
+}
+.company-name { font-size: 18px; font-weight: 800; color: #fff; margin-bottom: 4px; }
+.company-sub { font-size: 12px; color: rgba(255,255,255,0.75); }
+.company-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.company-badge { padding: 3px 9px; border-radius: 20px; font-size: 11px; background: rgba(255,255,255,0.2); color: #fff; }
+.company-badge.warn { background: rgba(251,191,36,0.3); color: #fef3c7; }
+.company-action-row { display: flex; gap: 8px; }
+.company-action-btn {
+  flex: 1; padding: 9px; border-radius: 10px; font-size: 12px; font-weight: 600;
+  text-align: center; cursor: pointer; border: none;
+  transition: all 0.15s;
+}
+.company-action-btn:active { transform: scale(0.97); }
+.company-action-btn.white { background: #fff; color: var(--primary); }
+.company-action-btn.outline { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.4); }
+
+.insight-tabs { display: flex; background: var(--gray-100); margin: 0 16px 16px; border-radius: 12px; padding: 3px; flex-shrink: 0; }
+.insight-tab {
+  flex: 1; text-align: center; padding: 7px 4px; border-radius: 10px;
+  font-size: 12px; font-weight: 600; color: var(--gray-500);
+  cursor: pointer; transition: all 0.15s;
+}
+.insight-tab.active { background: #fff; color: var(--primary); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+
+.info-row {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  padding: 10px 0; border-bottom: 1px solid var(--gray-100);
+}
+.info-row:last-child { border-bottom: none; }
+.info-label { font-size: 13px; color: var(--gray-500); flex-shrink: 0; width: 90px; }
+.info-value { font-size: 13px; color: var(--gray-800); font-weight: 500; text-align: right; flex: 1; }
+
+.risk-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--gray-100); }
+.risk-row:last-child { border-bottom: none; }
+
+/* ===== INTERVIEW PAGE ===== */
+.interview-header { background: #fff; padding: 14px 16px; flex-shrink: 0; border-bottom: 1px solid var(--gray-100); }
+.interview-progress { margin-top: 10px; }
+.interview-progress-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--gray-500); margin-bottom: 6px; }
+
+.step-list { padding: 12px 16px; }
+.step-item {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 12px 14px; border-radius: 12px;
+  border: 1.5px solid var(--gray-200); margin-bottom: 8px;
+  background: #fff; cursor: pointer; transition: all 0.15s;
+}
+.step-item:active { background: var(--gray-50); }
+.step-item.done { border-color: #86efac; background: #f0fdf4; }
+.step-item.current { border-color: var(--primary); background: var(--primary-light); }
+.step-num {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: var(--gray-200); color: var(--gray-600);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; flex-shrink: 0;
+}
+.step-num.done { background: var(--success); color: #fff; }
+.step-num.current { background: var(--primary); color: #fff; }
+.step-name { font-size: 13px; font-weight: 600; color: var(--gray-800); margin-bottom: 2px; }
+.step-sub { font-size: 11px; color: var(--gray-500); }
+
+.field-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 14px; border-radius: 10px;
+  border: 1px solid var(--gray-200); margin-bottom: 8px;
+  background: #fff;
+}
+.field-item.filled { border-color: #86efac; background: #f0fdf4; }
+.field-item.missing { border-color: #fca5a5; background: #fef2f2; }
+.field-name { font-size: 13px; font-weight: 600; color: var(--gray-700); }
+.field-val { font-size: 12px; color: var(--gray-500); margin-top: 2px; }
+.field-val.ok { color: var(--success); }
+
+/* ===== RADAR PAGE ===== */
+.radar-header { background: #fff; padding: 12px 16px; flex-shrink: 0; border-bottom: 1px solid var(--gray-100); }
+.filter-scroll { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0; }
+.filter-scroll::-webkit-scrollbar { display: none; }
+.filter-chip {
+  padding: 5px 12px; border-radius: 20px; font-size: 12px;
+  background: var(--gray-100); color: var(--gray-600);
+  white-space: nowrap; cursor: pointer; flex-shrink: 0; transition: all 0.15s;
+}
+.filter-chip.active { background: var(--primary); color: #fff; }
+.filter-chip:active { opacity: 0.8; }
+
+.project-card {
+  background: #fff; border-radius: 14px; padding: 14px 16px;
+  margin-bottom: 10px; cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+}
+.project-card:active { background: var(--gray-50); }
+.project-title { font-size: 14px; font-weight: 700; color: var(--gray-800); margin-bottom: 6px; line-height: 1.4; }
+.project-meta { display: flex; gap: 10px; font-size: 11px; color: var(--gray-500); flex-wrap: wrap; margin-bottom: 8px; }
+.project-footer { display: flex; align-items: center; justify-content: space-between; }
+.project-amount { font-size: 16px; font-weight: 800; color: var(--primary); }
+.project-deadline { font-size: 11px; color: var(--danger); font-weight: 500; }
+
+/* ===== TOPICS PAGE ===== */
+.role-switch { display: flex; background: var(--gray-100); border-radius: 12px; padding: 3px; margin: 0 16px 16px; }
+.role-btn { flex: 1; text-align: center; padding: 8px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--gray-500); cursor: pointer; transition: all 0.15s; }
+.role-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+
+.topic-card {
+  background: #fff; border-radius: 14px; padding: 16px;
+  margin-bottom: 10px; cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  display: flex; gap: 12px; align-items: flex-start;
+}
+.topic-card:active { background: var(--gray-50); }
+.topic-icon-wrap {
+  width: 44px; height: 44px; border-radius: 12px;
+  background: var(--primary-light); display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+}
+.topic-info { flex: 1; }
+.topic-name { font-size: 14px; font-weight: 700; color: var(--gray-800); margin-bottom: 4px; }
+.topic-desc { font-size: 12px; color: var(--gray-500); line-height: 1.4; margin-bottom: 6px; }
+.topic-meta { display: flex; gap: 6px; align-items: center; }
+
+/* ===== SUBSCRIPTION PAGE ===== */
+.alert-card {
+  background: #fef3c7; border: 1px solid #fcd34d; border-radius: 14px;
+  padding: 12px 14px; margin-bottom: 10px;
+  display: flex; align-items: flex-start; gap: 10px;
+}
+.alert-icon { font-size: 18px; flex-shrink: 0; }
+.alert-content { flex: 1; }
+.alert-title { font-size: 13px; font-weight: 700; color: #92400e; margin-bottom: 3px; }
+.alert-desc { font-size: 12px; color: #b45309; line-height: 1.4; }
+.alert-time { font-size: 11px; color: #d97706; margin-top: 4px; }
+
+.sub-card {
+  background: #fff; border-radius: 14px; padding: 14px 16px;
+  margin-bottom: 8px; display: flex; align-items: center; gap: 12px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+}
+.sub-icon { font-size: 20px; flex-shrink: 0; }
+.sub-info { flex: 1; }
+.sub-name { font-size: 13px; font-weight: 700; color: var(--gray-800); margin-bottom: 2px; }
+.sub-meta { font-size: 11px; color: var(--gray-500); }
+
+/* ===== Floating Action Button ===== */
+.fab {
+  position: absolute; bottom: 90px; right: 20px;
+  width: 52px; height: 52px; border-radius: 50%;
+  background: var(--primary); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; box-shadow: 0 4px 16px rgba(37,99,235,0.4);
+  cursor: pointer; z-index: 10; border: none;
+  transition: all 0.15s;
+}
+.fab:active { transform: scale(0.93); }
+
+/* ===== Empty / Loading ===== */
+.section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.see-all { font-size: 12px; color: var(--primary); cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="phone-wrap">
+<div class="phone">
+  <!-- Dynamic Island -->
+  <div class="dynamic-island"></div>
+
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <span class="status-time">9:41</span>
+    <div class="status-icons">
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+        <rect x="0" y="3" width="3" height="9" rx="1" fill="#1a1a2e"/>
+        <rect x="4.5" y="2" width="3" height="10" rx="1" fill="#1a1a2e"/>
+        <rect x="9" y="0" width="3" height="12" rx="1" fill="#1a1a2e"/>
+        <rect x="13.5" y="0" width="2.5" height="12" rx="1" fill="#1a1a2e" opacity=".3"/>
+      </svg>
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+        <path d="M8 2.5C10.5 2.5 12.7 3.5 14.2 5.2L15.5 3.9C13.6 1.8 11 0.5 8 0.5C5 0.5 2.4 1.8 0.5 3.9L1.8 5.2C3.3 3.5 5.5 2.5 8 2.5Z" fill="#1a1a2e"/>
+        <path d="M8 5.5C9.7 5.5 11.2 6.2 12.3 7.4L13.6 6.1C12.1 4.5 10.2 3.5 8 3.5C5.8 3.5 3.9 4.5 2.4 6.1L3.7 7.4C4.8 6.2 6.3 5.5 8 5.5Z" fill="#1a1a2e"/>
+        <circle cx="8" cy="10.5" r="1.5" fill="#1a1a2e"/>
+      </svg>
+      <svg width="25" height="12" viewBox="0 0 25 12" fill="none">
+        <rect x="0.5" y="0.5" width="21" height="11" rx="3.5" stroke="#1a1a2e" stroke-opacity=".35"/>
+        <rect x="2" y="2" width="16" height="8" rx="2" fill="#1a1a2e"/>
+        <path d="M23 4.5V7.5C23.8 7.2 24.5 6.5 24.5 6C24.5 5.5 23.8 4.8 23 4.5Z" fill="#1a1a2e" opacity=".4"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Screen -->
+  <div class="screen" id="screen">
+
+    <div class="page-area">
+    <!-- ===== PAGE: HOME ===== -->
+    <div class="page active" id="page-home">
+      <div class="home-header">
+        <div class="home-header-top">
+          <div>
+            <div class="home-logo">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="10" fill="rgba(255,255,255,0.3)"/><path d="M6 10l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              AI找数
+            </div>
+            <div class="home-logo-sub">工业数据服务总入口</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <div style="position:relative;cursor:pointer" onclick="showToast('暂无新消息')">
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M11 2a6 6 0 00-6 6v3l-1.5 2.5h15L17 11V8a6 6 0 00-6-6z" stroke="rgba(255,255,255,0.9)" stroke-width="1.5"/><path d="M9.5 17.5a1.5 1.5 0 003 0" stroke="rgba(255,255,255,0.9)" stroke-width="1.5"/></svg>
+              <span style="position:absolute;top:-2px;right:-2px;width:8px;height:8px;border-radius:50%;background:#ef4444;border:1.5px solid #2563eb"></span>
+            </div>
+            <div class="home-avatar" onclick="showToast('个人中心')">张</div>
+          </div>
+        </div>
+        <div class="home-search-wrap" onclick="showPage('search')">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5" stroke="rgba(255,255,255,0.7)" stroke-width="1.5"/><path d="M11 11l3 3" stroke="rgba(255,255,255,0.7)" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <input readonly placeholder="搜企业、数据主题、行业问题…" onclick="showPage('search')">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 4h12M4 8h8M6 12h4" stroke="rgba(255,255,255,0.7)" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </div>
+      </div>
+
+      <div class="scroll-area">
+        <div class="home-content">
+          <!-- Stats -->
+          <div class="stat-row">
+            <div class="stat-mini"><div class="val">12,400+</div><div class="lbl">数据集</div></div>
+            <div class="stat-mini"><div class="val">230万+</div><div class="lbl">企业画像</div></div>
+            <div class="stat-mini"><div class="val">18</div><div class="lbl">可信节点</div></div>
+          </div>
+
+          <!-- Scenes -->
+          <div class="section-header">
+            <div class="section-title">选择场景，快速开始</div>
+          </div>
+          <div class="scene-grid">
+            <div class="scene-card" onclick="showPage('insight')">
+              <div class="scene-icon">🏭</div>
+              <div class="scene-name">准备拜访企业</div>
+              <div class="scene-desc">企业画像、风险、招投标、访谈提纲</div>
+            </div>
+            <div class="scene-card" onclick="showPage('search')">
+              <div class="scene-icon">🔩</div>
+              <div class="scene-name">找供应链数据</div>
+              <div class="scene-desc">原料价格、库存、物流运力</div>
+            </div>
+            <div class="scene-card" onclick="showPage('radar')">
+              <div class="scene-icon">📡</div>
+              <div class="scene-name">找客户和项目</div>
+              <div class="scene-desc">工厂名录、招投标、技改扩产</div>
+            </div>
+            <div class="scene-card" onclick="showPage('search')">
+              <div class="scene-icon">💡</div>
+              <div class="scene-name">评估数据价值</div>
+              <div class="scene-desc">多数据对比、采购组合建议</div>
+            </div>
+            <div class="scene-card" onclick="showPage('insight');setTimeout(()=>switchInsightTab(1),100)">
+              <div class="scene-icon">🛡️</div>
+              <div class="scene-name">查企业风险</div>
+              <div class="scene-desc">工商司法、失信、经营异常</div>
+            </div>
+            <div class="scene-card" onclick="showPage('subscription')">
+              <div class="scene-icon">🔔</div>
+              <div class="scene-name">订阅监测</div>
+              <div class="scene-desc">价格、项目、企业动态预警</div>
+            </div>
+          </div>
+
+          <!-- Hot searches -->
+          <div class="section-header">
+            <div class="section-title">热门搜索</div>
+            <span class="see-all" onclick="showPage('search')">查看更多</span>
+          </div>
+          <div class="hot-section">
+            <div class="hot-item" onclick="showPage('search')">
+              <div class="hot-rank top">1</div>
+              <div class="hot-text">螺纹钢价格走势数据</div>
+              <div class="hot-count">2,341次</div>
+            </div>
+            <div class="hot-item" onclick="showPage('search')">
+              <div class="hot-rank top">2</div>
+              <div class="hot-text">供应商合规风险查询</div>
+              <div class="hot-count">1,892次</div>
+            </div>
+            <div class="hot-item" onclick="showPage('search')">
+              <div class="hot-rank top">3</div>
+              <div class="hot-text">华东工厂客户名录</div>
+              <div class="hot-count">1,654次</div>
+            </div>
+            <div class="hot-item" onclick="showPage('search')">
+              <div class="hot-rank">4</div>
+              <div class="hot-text">铁矿石进口价格月报</div>
+              <div class="hot-count">1,203次</div>
+            </div>
+            <div class="hot-item" onclick="showPage('radar')">
+              <div class="hot-rank">5</div>
+              <div class="hot-text">钢铁企业技改招投标</div>
+              <div class="hot-count">987次</div>
+            </div>
+          </div>
+
+          <!-- Recent -->
+          <div class="section-header">
+            <div class="section-title">最近浏览</div>
+            <span class="see-all">清空</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px">
+            <span class="tag active" onclick="showPage('insight')">宝武钢铁</span>
+            <span class="tag" onclick="showPage('search');setTimeout(()=>{document.getElementById('search-input').value='螺纹钢价格';switchSearchMode('price',null)},50)">螺纹钢价格</span>
+            <span class="tag" onclick="showPage('topics')">钢铁专题</span>
+            <span class="tag" onclick="showPage('radar')">技改项目</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PAGE: SEARCH ===== -->
+    <div class="page" id="page-search">
+      <div class="search-header">
+        <div class="search-bar">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5" stroke="#94a3b8" stroke-width="1.5"/><path d="M11 11l3 3" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <input id="search-input" value="螺纹钢价格走势数据" placeholder="搜企业、数据主题、行业问题…" oninput="detectPriceIntent(this.value)">
+          <span style="font-size:13px;color:var(--primary);cursor:pointer;font-weight:600" onclick="triggerSearch()">搜索</span>
+        </div>
+        <div class="search-type-tabs" id="search-type-tabs">
+          <div class="search-type-tab active" id="stab-all" onclick="switchSearchMode('data',this)">全部</div>
+          <div class="search-type-tab" id="stab-dataset" onclick="switchSearchMode('data',this)">数据集</div>
+          <div class="search-type-tab" id="stab-topic" onclick="switchSearchMode('data',this)">专题包</div>
+          <div class="search-type-tab" id="stab-company" onclick="switchSearchMode('data',this)">企业画像</div>
+          <div class="search-type-tab" id="stab-project" onclick="switchSearchMode('data',this)">项目机会</div>
+          <div class="search-type-tab" id="stab-trusted" onclick="switchSearchMode('data',this)">可信空间</div>
+        </div>
+        <!-- 比价模式切换条 -->
+        <div id="price-mode-bar" style="display:none;background:linear-gradient(135deg,#fff7ed,#fef3c7);border-bottom:1.5px solid #fed7aa;padding:7px 16px;flex-shrink:0;align-items:center;justify-content:space-between">
+          <div style="display:flex;align-items:center;gap:6px">
+            <span style="font-size:14px">💰</span>
+            <span style="font-size:12px;font-weight:700;color:#c2410c">全网比价模式</span>
+            <span style="font-size:11px;color:#94a3b8">· 螺纹钢</span>
+          </div>
+          <button style="font-size:11px;background:transparent;color:#64748b;border:1px solid #e2e8f0;border-radius:6px;padding:4px 10px;cursor:pointer" onclick="switchSearchMode('data',null)">← 返回数据搜索</button>
+        </div>
+
+        <!-- 问需求意图识别提示条 -->
+        <div id="need-intent-banner" style="display:none;background:linear-gradient(135deg,#f0fdf4,#dcfce7);border-bottom:1.5px solid #86efac;padding:8px 16px;flex-shrink:0">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div style="display:flex;align-items:center;gap:6px">
+              <span style="font-size:14px">🎯</span>
+              <span style="font-size:12px;font-weight:600;color:#15803d">检测到业务需求意图</span>
+            </div>
+            <div style="display:flex;gap:6px">
+              <button style="font-size:11px;background:#16a34a;color:#fff;border:none;border-radius:6px;padding:4px 10px;cursor:pointer;font-weight:600" onclick="switchSearchMode('need',null)">查看方案</button>
+              <button style="font-size:11px;background:transparent;color:#94a3b8;border:1px solid #e2e8f0;border-radius:6px;padding:4px 8px;cursor:pointer" onclick="document.getElementById('need-intent-banner').style.display='none'">忽略</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 需求模式切换条 -->
+        <div id="need-mode-bar" style="display:none;background:linear-gradient(135deg,#f0fdf4,#dcfce7);border-bottom:1.5px solid #86efac;padding:7px 16px;flex-shrink:0;align-items:center;justify-content:space-between">
+          <div style="display:flex;align-items:center;gap:6px">
+            <span style="font-size:14px">🎯</span>
+            <span style="font-size:12px;font-weight:700;color:#15803d">解决方案模式</span>
+            <span style="font-size:11px;color:#94a3b8" id="need-mode-label">· 采购决策</span>
+          </div>
+          <button style="font-size:11px;background:transparent;color:#64748b;border:1px solid #e2e8f0;border-radius:6px;padding:4px 10px;cursor:pointer" onclick="switchSearchMode('data',null)">← 返回数据搜索</button>
+        </div>
+
+        <!-- 问价格意图识别提示条 -->
+        <div id="price-intent-banner" style="display:none;background:linear-gradient(135deg,#fff7ed,#fef3c7);border-bottom:1.5px solid #fed7aa;padding:8px 16px;flex-shrink:0">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div style="display:flex;align-items:center;gap:6px">
+              <span style="font-size:14px">💰</span>
+              <span style="font-size:12px;font-weight:600;color:#c2410c">检测到价格查询意图</span>
+            </div>
+            <div style="display:flex;gap:6px">
+              <button style="font-size:11px;background:#f97316;color:#fff;border:none;border-radius:6px;padding:4px 10px;cursor:pointer;font-weight:600" onclick="switchSearchMode('price',null)">查看比价</button>
+              <button style="font-size:11px;background:transparent;color:#94a3b8;border:1px solid #e2e8f0;border-radius:6px;padding:4px 8px;cursor:pointer" onclick="document.getElementById('price-intent-banner').style.display='none'">忽略</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 数据搜索结果区 -->
+      <div class="scroll-area" id="search-data-panel">
+        <div style="padding:14px 16px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+            <div style="font-size:12px;color:var(--gray-500)">共找到 <strong style="color:var(--gray-800)">47</strong> 条结果</div>
+            <button id="compare-mode-btn" onclick="toggleCompareMode()" style="font-size:11px;background:#f1f5f9;color:#475569;border:1px solid #e2e8f0;border-radius:8px;padding:4px 10px;cursor:pointer">⊕ 对比选择</button>
+          </div>
+
+          <div class="ai-tip">
+            <div class="ai-tip-title">✨ AI 采购建议</div>
+            <div class="ai-tip-body">推荐组合：<strong>螺纹钢现货价格日报</strong> + <strong>华东库存周报</strong> + <strong>供需景气指数</strong>，可覆盖价格判断、库存评估与趋势预测。</div>
+            <div style="margin-top:10px">
+              <button class="btn btn-primary btn-sm" onclick="showToast('已加入采购清单')">加入采购清单</button>
+            </div>
+          </div>
+
+          <div class="result-item" id="rcard-1">
+            <div style="display:none" class="compare-check-row" onclick="event.stopPropagation()">
+              <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#3b82f6;cursor:pointer;margin-bottom:8px">
+                <input type="checkbox" id="cmp-1" onchange="updateCompareBar()" style="width:16px;height:16px;accent-color:#3b82f6">
+                <span>加入对比</span>
+              </label>
+            </div>
+            <div class="result-title" onclick="showPage('insight')" style="cursor:pointer">螺纹钢现货价格日报数据集</div>
+            <div class="result-badges">
+              <span class="badge badge-blue">数据集</span>
+              <span class="badge badge-green">可交易</span>
+              <span class="badge badge-gray">钢联外采</span>
+            </div>
+            <div class="result-desc">覆盖全国主要城市螺纹钢现货价格，含华东、华北、华南区域分价，日更新，覆盖2019年至今。</div>
+            <div class="result-footer">
+              <div class="result-price">¥ 面议</div>
+              <div class="result-actions">
+                <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();showToast('已添加订阅')">订阅</button>
+                <button class="btn btn-primary btn-sm" onclick="event.stopPropagation();showToast('已加入采购清单')">加入清单</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="result-item" id="rcard-2">
+            <div style="display:none" class="compare-check-row" onclick="event.stopPropagation()">
+              <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#3b82f6;cursor:pointer;margin-bottom:8px">
+                <input type="checkbox" id="cmp-2" onchange="updateCompareBar()" style="width:16px;height:16px;accent-color:#3b82f6">
+                <span>加入对比</span>
+              </label>
+            </div>
+            <div class="result-title">华东地区钓材库存周报</div>
+            <div class="result-badges">
+              <span class="badge badge-blue">数据集</span>
+              <span class="badge badge-green">可交易</span>
+              <span class="badge badge-gray">钢联外采</span>
+            </div>
+            <div class="result-desc">统计华东五省一市主要钢材品种库存量，含社会库存与厂库数据，周更新。</div>
+            <div class="result-footer">
+              <div class="result-price">¥ 面议</div>
+              <div class="result-actions">
+                <button class="btn btn-ghost btn-sm" onclick="showToast('已添加订阅')">订阅</button>
+                <button class="btn btn-primary btn-sm" onclick="showToast('已加入采购清单')">加入清单</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="result-item" id="rcard-3">
+            <div style="display:none" class="compare-check-row" onclick="event.stopPropagation()">
+              <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#3b82f6;cursor:pointer;margin-bottom:8px">
+                <input type="checkbox" id="cmp-3" onchange="updateCompareBar()" style="width:16px;height:16px;accent-color:#3b82f6">
+                <span>加入对比</span>
+              </label>
+            </div>
+            <div class="result-title">钓铁行业供需景气指数月报</div>
+            <div class="result-badges">
+              <span class="badge badge-orange">专题包</span>
+              <span class="badge badge-green">可交易</span>
+              <span class="badge badge-gray">内部资产</span>
+            </div>
+            <div class="result-desc">综合产量、库存、价格、订单等多维指标，构建钢铁行业景气度综合指数，月更新。</div>
+            <div class="result-footer">
+              <div class="result-price">¥ 面议</div>
+              <div class="result-actions">
+                <button class="btn btn-ghost btn-sm" onclick="showToast('已添加订阅')">订阅</button>
+                <button class="btn btn-primary btn-sm" onclick="showToast('已加入采购清单')">加入清单</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="result-item" id="rcard-4">
+            <div style="display:none" class="compare-check-row" onclick="event.stopPropagation()">
+              <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#3b82f6;cursor:pointer;margin-bottom:8px">
+                <input type="checkbox" id="cmp-4" onchange="updateCompareBar()" style="width:16px;height:16px;accent-color:#3b82f6">
+                <span>加入对比</span>
+              </label>
+            </div>
+            <div class="result-title">可信空间节点：华钓数据 — 螺纹钢交易流水</div>
+            <div class="result-badges">
+              <span class="badge badge-blue">数据集</span>
+              <span class="badge badge-orange">可信空间</span>
+            </div>
+            <div class="result-desc">通过可信空间节点访问，含交易量、交易价、买卖方信息（脱敏），实时更新。</div>
+            <div class="result-footer">
+              <div class="result-price">¥ 面议</div>
+              <div class="result-actions">
+                <button class="btn btn-primary btn-sm" onclick="showToast('已加入采购清单')">加入清单</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 对比浮动条 -->
+        <div id="compare-bar" style="display:none;position:sticky;bottom:0;left:0;right:0;background:#1e293b;padding:10px 16px;flex-direction:column;gap:8px;z-index:50">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span id="compare-count-badge" style="background:#3b82f6;color:#fff;font-size:11px;font-weight:700;border-radius:10px;padding:2px 8px">0/3</span>
+              <span style="font-size:12px;color:#cbd5e1">已选数据集</span>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button onclick="clearCompare()" style="font-size:12px;background:transparent;color:#94a3b8;border:1px solid #475569;border-radius:8px;padding:5px 12px;cursor:pointer">清空</button>
+              <button id="compare-go-btn" onclick="openCompareSheet()" disabled style="font-size:12px;background:#3b82f6;color:#fff;border:none;border-radius:8px;padding:5px 14px;cursor:pointer;opacity:0.4">对比分析</button>
+            </div>
+          </div>
+          <div id="compare-chips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+        </div>
+      </div>
+
+      <!-- 问价格全网比价结果区 -->
+      <div class="scroll-area" id="search-price-panel" style="display:none">
+        <div style="padding:14px 16px">
+
+          <!-- 意图识别标签 -->
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+            <div style="display:flex;align-items:center;gap:6px;background:#fff7ed;border:1px solid #fed7aa;border-radius:20px;padding:5px 12px">
+              <span style="font-size:13px">💰</span>
+              <span style="font-size:12px;font-weight:700;color:#c2410c">问价格</span>
+            </div>
+            <div style="font-size:12px;color:var(--gray-500)">螺纹钢 · 全网比价</div>
+            <div style="margin-left:auto;font-size:11px;color:var(--gray-400)">2分钟前更新</div>
+          </div>
+
+          <!-- 价格走势图卡 -->
+          <div style="background:linear-gradient(135deg,#1e293b,#0f172a);border-radius:16px;padding:16px;margin-bottom:14px;color:#fff">
+            <div style="font-size:12px;color:#94a3b8;margin-bottom:6px">螺纹钢现货全国均价·实时</div>
+            <div style="display:flex;align-items:flex-end;gap:8px;margin-bottom:12px">
+              <div style="font-size:32px;font-weight:900;color:#f97316">￥3,820</div>
+              <div style="font-size:13px;color:#94a3b8;margin-bottom:6px">元/吨</div>
+              <div style="margin-left:auto;display:flex;align-items:center;gap:4px;font-size:12px;color:#4ade80">
+                <span>▲</span><span>+45</span><span style="color:#94a3b8">(+1.2%)</span>
+              </div>
+            </div>
+            <!-- 简易走势图 -->
+            <div style="display:flex;align-items:flex-end;gap:3px;height:40px;margin-bottom:8px">
+              <div style="flex:1;background:rgba(249,115,22,0.3);border-radius:2px 2px 0 0" style="height:60%"></div>
+              <div style="flex:1;background:rgba(249,115,22,0.3);border-radius:2px 2px 0 0;height:45%"></div>
+              <div style="flex:1;background:rgba(249,115,22,0.3);border-radius:2px 2px 0 0;height:55%"></div>
+              <div style="flex:1;background:rgba(249,115,22,0.3);border-radius:2px 2px 0 0;height:40%"></div>
+              <div style="flex:1;background:rgba(249,115,22,0.3);border-radius:2px 2px 0 0;height:50%"></div>
+              <div style="flex:1;background:rgba(249,115,22,0.4);border-radius:2px 2px 0 0;height:65%"></div>
+              <div style="flex:1;background:rgba(249,115,22,0.4);border-radius:2px 2px 0 0;height:70%"></div>
+              <div style="flex:1;background:rgba(249,115,22,0.5);border-radius:2px 2px 0 0;height:72%"></div>
+              <div style="flex:1;background:rgba(249,115,22,0.6);border-radius:2px 2px 0 0;height:80%"></div>
+              <div style="flex:1;background:rgba(249,115,22,0.7);border-radius:2px 2px 0 0;height:85%"></div>
+              <div style="flex:1;background:rgba(249,115,22,0.8);border-radius:2px 2px 0 0;height:90%"></div>
+              <div style="flex:1;background:#f97316;border-radius:2px 2px 0 0;height:100%"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:10px;color:#64748b">
+              <span>30天前</span><span>15天前</span><span>今天</span>
+            </div>
+          </div>
+
+          <!-- 价格区间卡 -->
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px">
+            <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:12px;padding:10px 12px;text-align:center">
+              <div style="font-size:10px;color:#16a34a;font-weight:600;margin-bottom:4px">最低价</div>
+              <div style="font-size:16px;font-weight:800;color:#16a34a">￥3,650</div>
+              <div style="font-size:9px;color:#94a3b8;margin-top:2px">元/吨</div>
+            </div>
+            <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:10px 12px;text-align:center">
+              <div style="font-size:10px;color:#ea580c;font-weight:600;margin-bottom:4px">均价</div>
+              <div style="font-size:16px;font-weight:800;color:#ea580c">￥3,820</div>
+              <div style="font-size:9px;color:#94a3b8;margin-top:2px">元/吨</div>
+            </div>
+            <div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:12px;padding:10px 12px;text-align:center">
+              <div style="font-size:10px;color:#dc2626;font-weight:600;margin-bottom:4px">最高价</div>
+              <div style="font-size:16px;font-weight:800;color:#dc2626">￥4,050</div>
+              <div style="font-size:9px;color:#94a3b8;margin-top:2px">元/吨</div>
+            </div>
+          </div>
+
+          <!-- 区域筛选 -->
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">
+            <div class="filter-chip active" onclick="setFilter(this)">全国</div>
+            <div class="filter-chip" onclick="setFilter(this)">华东</div>
+            <div class="filter-chip" onclick="setFilter(this)">华北</div>
+            <div class="filter-chip" onclick="setFilter(this)">华南</div>
+            <div class="filter-chip" onclick="setFilter(this)">西南</div>
+            <div class="filter-chip" onclick="setFilter(this)">东北</div>
+          </div>
+
+          <!-- 比价列表标题 -->
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+            <div style="font-size:13px;font-weight:700;color:#1e293b">🏆 全网最低价来源</div>
+            <div style="font-size:11px;color:var(--gray-400)">12个渠道</div>
+          </div>
+
+          <!-- 最低价源 - 免费用户可见区间，订阅用户可见具体 -->
+          <div style="position:relative;margin-bottom:10px">
+            <!-- 已订阅用户可见的最低价源 -->
+            <div id="price-source-unlocked" style="display:flex;flex-direction:column;gap:8px">
+              <div style="background:#fff;border:1.5px solid #86efac;border-radius:14px;padding:14px 16px;position:relative">
+                <div style="position:absolute;top:10px;right:12px;background:#dcfce7;color:#16a34a;font-size:10px;font-weight:700;padding:2px 8px;border-radius:5px">🏆 最低</div>
+                <div style="display:flex;align-items:flex-start;gap:10px">
+                  <div style="width:36px;height:36px;background:#f0fdf4;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">🏭</div>
+                  <div style="flex:1">
+                    <div style="font-size:13px;font-weight:700;color:#1e293b;margin-bottom:2px">华钢贸易网</div>
+                    <div style="font-size:11px;color:#94a3b8">HRB400 Φ16mm · 上海宝山 · 出厂价</div>
+                    <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+                      <div style="font-size:20px;font-weight:900;color:#16a34a">￥3,650<span style="font-size:11px;font-weight:500;color:#94a3b8">/吨</span></div>
+                      <span style="font-size:10px;background:#dcfce7;color:#16a34a;padding:2px 6px;border-radius:5px">已验证</span>
+                    </div>
+                    <div style="display:flex;gap:6px;margin-top:8px">
+                      <a href="#" onclick="showToast('正在跳转至华钢贸易网…');return false;" style="flex:1;text-align:center;background:#16a34a;color:#fff;font-size:12px;font-weight:600;padding:8px;border-radius:8px;text-decoration:none">🔗 前往采购</a>
+                      <button style="flex:1;background:#f0fdf4;color:#16a34a;border:1px solid #86efac;font-size:12px;font-weight:600;padding:8px;border-radius:8px;cursor:pointer" onclick="showToast('已添加订阅')">+ 订阅动态</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div style="background:#fff;border:1px solid #f0f0f5;border-radius:14px;padding:14px 16px">
+                <div style="display:flex;align-items:flex-start;gap:10px">
+                  <div style="width:36px;height:36px;background:#f8fafc;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">📊</div>
+                  <div style="flex:1">
+                    <div style="font-size:13px;font-weight:700;color:#1e293b;margin-bottom:2px">鈢山钢铁官网</div>
+                    <div style="font-size:11px;color:#94a3b8">HRB400 Φ16mm · 华东区域 · 出厂价</div>
+                    <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+                      <div style="font-size:20px;font-weight:900;color:#ea580c">￥3,720<span style="font-size:11px;font-weight:500;color:#94a3b8">/吨</span></div>
+                      <span style="font-size:10px;background:#fef3c7;color:#d97706;padding:2px 6px;border-radius:5px">次低</span>
+                    </div>
+                    <div style="display:flex;gap:6px;margin-top:8px">
+                      <a href="#" onclick="showToast('正在跳转至鈢山钢铁官网…');return false;" style="flex:1;text-align:center;background:#2563eb;color:#fff;font-size:12px;font-weight:600;padding:8px;border-radius:8px;text-decoration:none">🔗 前往采购</a>
+                      <button style="flex:1;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;font-size:12px;font-weight:600;padding:8px;border-radius:8px;cursor:pointer" onclick="showToast('已添加订阅')">+ 订阅动态</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div style="background:#fff;border:1px solid #f0f0f5;border-radius:14px;padding:14px 16px">
+                <div style="display:flex;align-items:flex-start;gap:10px">
+                  <div style="width:36px;height:36px;background:#f8fafc;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">📦</div>
+                  <div style="flex:1">
+                    <div style="font-size:13px;font-weight:700;color:#1e293b;margin-bottom:2px">钢联外采平台</div>
+                    <div style="font-size:11px;color:#94a3b8">HRB400 Φ16mm · 华北市场 · 市场报价</div>
+                    <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+                      <div style="font-size:20px;font-weight:900;color:#ea580c">￥3,780<span style="font-size:11px;font-weight:500;color:#94a3b8">/吨</span></div>
+                    </div>
+                    <div style="display:flex;gap:6px;margin-top:8px">
+                      <a href="#" onclick="showToast('正在跳转至钢联外采平台…');return false;" style="flex:1;text-align:center;background:#2563eb;color:#fff;font-size:12px;font-weight:600;padding:8px;border-radius:8px;text-decoration:none">🔗 前往采购</a>
+                      <button style="flex:1;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;font-size:12px;font-weight:600;padding:8px;border-radius:8px;cursor:pointer" onclick="showToast('已添加订阅')">+ 订阅动态</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 免费用户锁屏覆盖层 -->
+            <div id="price-source-locked" style="display:none;position:relative;margin-top:-8px">
+              <!-- 模糊展示的列表条 -->
+              <div style="display:flex;flex-direction:column;gap:8px;filter:blur(4px);pointer-events:none;user-select:none">
+                <div style="background:#fff;border:1.5px solid #86efac;border-radius:14px;padding:14px 16px;height:100px"></div>
+                <div style="background:#fff;border:1px solid #f0f0f5;border-radius:14px;padding:14px 16px;height:90px"></div>
+                <div style="background:#fff;border:1px solid #f0f0f5;border-radius:14px;padding:14px 16px;height:90px"></div>
+              </div>
+              <!-- 解锁卡 -->
+              <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:88%;background:#fff;border-radius:16px;padding:20px 18px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,0.15)">
+                <div style="font-size:28px;margin-bottom:8px">🔒</div>
+                <div style="font-size:14px;font-weight:800;color:#1e293b;margin-bottom:6px">订阅后查看最低价来源</div>
+                <div style="font-size:12px;color:#64748b;line-height:1.6;margin-bottom:14px">免费用户可查看全网价格区间<br>订阅后解锁：最低价来源 + 直接采购链接 + 价格预警</div>
+                <div style="display:flex;gap:8px">
+                  <button style="flex:1;background:linear-gradient(135deg,#f97316,#ef4444);color:#fff;border:none;border-radius:10px;padding:10px;font-size:13px;font-weight:700;cursor:pointer" onclick="unlockPriceSources()">🔓 立即订阅</button>
+                  <button style="flex:1;background:#f1f5f9;color:#64748b;border:none;border-radius:10px;padding:10px;font-size:13px;cursor:pointer" onclick="showToast('已发送试用申请')">7天免费试用</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 更多渠道提示 -->
+          <div style="background:#f8fafc;border-radius:12px;padding:12px 14px;margin-bottom:16px;text-align:center">
+            <div style="font-size:12px;color:#64748b;margin-bottom:6px">订阅后可解锁 <strong style="color:#2563eb">12个</strong> 渠道的实时价格和采购链接</div>
+            <div style="display:flex;justify-content:center;gap:12px;font-size:11px;color:#94a3b8">
+              <span>🏭 厂商直出</span>
+              <span>📊 数据平台</span>
+              <span>📦 贸易商报价</span>
+              <span>📡 可信空间</span>
+            </div>
+          </div>
+
+          <!-- 订阅我们的价格数据产品 -->
+          <div style="background:linear-gradient(135deg,#eff6ff,#f0f9ff);border:1px solid #bfdbfe;border-radius:14px;padding:14px 16px;margin-bottom:16px">
+            <div style="font-size:12px;font-weight:700;color:#1d4ed8;margin-bottom:8px">✨ 订阅我们的价格数据产品</div>
+            <div style="font-size:12px;color:#3b82f6;line-height:1.6;margin-bottom:10px">订阅《螺纹钢现货价格日报》，每日自动推送全国主要城市最新价格，并附带最低价来源链接。</div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary btn-sm" onclick="showToast('已加入采购清单')">+ 订阅数据</button>
+              <button class="btn btn-outline btn-sm" onclick="switchSearchMode('data',null)">查看数据集</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 问需求解决方案结果区 -->
+      <div class="scroll-area" id="search-need-panel" style="display:none">
+        <div style="padding:14px 16px">
+
+          <!-- 意图识别标签 + AI思考动画 -->
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+            <div style="display:flex;align-items:center;gap:6px;background:#f0fdf4;border:1px solid #86efac;border-radius:20px;padding:5px 12px">
+              <span style="font-size:13px">🎯</span>
+              <span style="font-size:12px;font-weight:700;color:#15803d">问需求</span>
+            </div>
+            <div style="font-size:12px;color:var(--gray-500)" id="need-query-label">采购时机判断</div>
+          </div>
+
+          <!-- AI 解题思路卡 -->
+          <div style="background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:1.5px solid #86efac;border-radius:16px;padding:16px;margin-bottom:16px">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:12px">
+              <span style="font-size:15px">✨</span>
+              <span style="font-size:13px;font-weight:800;color:#15803d">AI 解题思路</span>
+              <span style="font-size:10px;background:#dcfce7;color:#16a34a;border-radius:4px;padding:1px 6px;margin-left:auto">已拆解为 3 个数据维度</span>
+            </div>
+            <div style="font-size:12px;color:#374151;line-height:1.7;margin-bottom:12px">要判断<strong>下半年螺纹钢采购时机</strong>，需要从以下三个维度建立分析框架：</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div style="background:#fff;border-radius:10px;padding:10px 12px;border-left:3px solid #22c55e">
+                <div style="font-size:12px;font-weight:700;color:#15803d;margin-bottom:4px">📊 维度一：价格走势与预测</div>
+                <div style="font-size:11px;color:#64748b;line-height:1.6">需要历史价格数据、期货价格、主要市场现货报价，分析价格周期位置与走势方向</div>
+              </div>
+              <div style="background:#fff;border-radius:10px;padding:10px 12px;border-left:3px solid #3b82f6">
+                <div style="font-size:12px;font-weight:700;color:#1d4ed8;margin-bottom:4px">🏭 维度二：库存与供需平衡</div>
+                <div style="font-size:11px;color:#64748b;line-height:1.6">需要社会库存、厂库库存、产量数据，判断市场供需紧张程度，预判价格压力方向</div>
+              </div>
+              <div style="background:#fff;border-radius:10px;padding:10px 12px;border-left:3px solid #f59e0b">
+                <div style="font-size:12px;font-weight:700;color:#b45309;margin-bottom:4px">🚢 维度三：上游原料成本</div>
+                <div style="font-size:11px;color:#64748b;line-height:1.6">需要铁矿石、焦炭价格走势，分析钢厂生产成本变化，预判出厂价支撑空间</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 推荐数据方案 -->
+          <div style="font-size:13px;font-weight:800;color:#1e293b;margin-bottom:12px">📦 推荐数据方案</div>
+
+          <!-- 方案卡片 1 -->
+          <div style="background:#fff;border:1.5px solid #e2e8f0;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,0.04)">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+              <div style="display:flex;align-items:center;gap:6px">
+                <span style="background:#22c55e;color:#fff;font-size:10px;font-weight:700;border-radius:6px;padding:2px 7px">维度一</span>
+                <span style="font-size:13px;font-weight:700;color:#1e293b">价格走势数据包</span>
+              </div>
+              <span style="font-size:10px;background:#dcfce7;color:#16a34a;border-radius:6px;padding:2px 7px">高匹配</span>
+            </div>
+            <div style="font-size:11px;color:#64748b;line-height:1.6;margin-bottom:10px">包含：螺纹钢现货价格日报 + 期货价格周报 + 主要市场成交价历史数据库，可直接输出价格周期分析图表</div>
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;flex-wrap:wrap">
+              <span style="background:#eff6ff;color:#3b82f6;font-size:10px;border-radius:4px;padding:2px 6px">螺纹钢现货价格日报</span>
+              <span style="background:#eff6ff;color:#3b82f6;font-size:10px;border-radius:4px;padding:2px 6px">期货价格周报</span>
+              <span style="background:#eff6ff;color:#3b82f6;font-size:10px;border-radius:4px;padding:2px 6px">价格历史库</span>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary btn-sm" onclick="showToast('已加入采购清单')">+ 加入清单</button>
+              <button class="btn btn-ghost btn-sm" onclick="showToast('已添加订阅')">&#128276; 订阅动态</button>
+            </div>
+          </div>
+
+          <!-- 方案卡片 2 -->
+          <div style="background:#fff;border:1.5px solid #e2e8f0;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,0.04)">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+              <div style="display:flex;align-items:center;gap:6px">
+                <span style="background:#3b82f6;color:#fff;font-size:10px;font-weight:700;border-radius:6px;padding:2px 7px">维度二</span>
+                <span style="font-size:13px;font-weight:700;color:#1e293b">库存与供需数据包</span>
+              </div>
+              <span style="font-size:10px;background:#eff6ff;color:#3b82f6;border-radius:6px;padding:2px 7px">高匹配</span>
+            </div>
+            <div style="font-size:11px;color:#64748b;line-height:1.6;margin-bottom:10px">包含：华东钓材库存周报 + 全国钓材产量月报 + 钓铁行业供需景气指数，建立供需平衡分析模型</div>
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;flex-wrap:wrap">
+              <span style="background:#eff6ff;color:#3b82f6;font-size:10px;border-radius:4px;padding:2px 6px">华东库存周报</span>
+              <span style="background:#eff6ff;color:#3b82f6;font-size:10px;border-radius:4px;padding:2px 6px">产量月报</span>
+              <span style="background:#eff6ff;color:#3b82f6;font-size:10px;border-radius:4px;padding:2px 6px">供需景气指数</span>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary btn-sm" onclick="showToast('已加入采购清单')">+ 加入清单</button>
+              <button class="btn btn-ghost btn-sm" onclick="showToast('已添加订阅')">&#128276; 订阅动态</button>
+            </div>
+          </div>
+
+          <!-- 方案卡片 3 -->
+          <div style="background:#fff;border:1.5px solid #e2e8f0;border-radius:14px;padding:14px;margin-bottom:16px;box-shadow:0 1px 4px rgba(0,0,0,0.04)">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+              <div style="display:flex;align-items:center;gap:6px">
+                <span style="background:#f59e0b;color:#fff;font-size:10px;font-weight:700;border-radius:6px;padding:2px 7px">维度三</span>
+                <span style="font-size:13px;font-weight:700;color:#1e293b">上游原料成本数据包</span>
+              </div>
+              <span style="font-size:10px;background:#fef3c7;color:#b45309;border-radius:6px;padding:2px 7px">中匹配</span>
+            </div>
+            <div style="font-size:11px;color:#64748b;line-height:1.6;margin-bottom:10px">包含：铁矿石进口价格月报 + 焦炭价格周报 + 钓厂吸入成本指数，分析钢厂成本端对价格的支撑能力</div>
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;flex-wrap:wrap">
+              <span style="background:#fef3c7;color:#b45309;font-size:10px;border-radius:4px;padding:2px 6px">铁矿石进口价</span>
+              <span style="background:#fef3c7;color:#b45309;font-size:10px;border-radius:4px;padding:2px 6px">焦炭价格周报</span>
+              <span style="background:#fef3c7;color:#b45309;font-size:10px;border-radius:4px;padding:2px 6px">钓厂成本指数</span>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary btn-sm" onclick="showToast('已加入采购清单')">+ 加入清单</button>
+              <button class="btn btn-ghost btn-sm" onclick="showToast('已添加订阅')">&#128276; 订阅动态</button>
+            </div>
+          </div>
+
+          <!-- 一键采购全部方案 -->
+          <div style="background:linear-gradient(135deg,#1e293b,#334155);border-radius:14px;padding:14px 16px;margin-bottom:16px">
+            <div style="font-size:12px;font-weight:700;color:#f1f5f9;margin-bottom:6px">🚀 一键采购全部方案</div>
+            <div style="font-size:11px;color:#94a3b8;line-height:1.6;margin-bottom:10px">3个维度数据包全部加入采购清单，可覆盖价格判断、库存评估、成本分析三大决策维度</div>
+            <button class="btn btn-sm" style="background:#3b82f6;color:#fff;border:none;width:100%;padding:8px;border-radius:8px;font-weight:700" onclick="showToast('已将 3 个方案全部加入采购清单！')">+ 全部加入采购清单</button>
+          </div>
+
+          <!-- 切换到数据列表 -->
+          <div style="text-align:center;padding-bottom:16px">
+            <button style="font-size:12px;color:#3b82f6;background:transparent;border:1px solid #bfdbfe;border-radius:8px;padding:7px 20px;cursor:pointer" onclick="switchSearchMode('data',null)">🔍 查看全部相关数据集</button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PAGE: INSIGHT ===== -->
+    <div class="page" id="page-insight">
+      <div style="background:#fff;padding:10px 16px 6px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #f0f0f5;flex-shrink:0">
+        <div onclick="showPage('search')" style="display:flex;align-items:center;gap:4px;color:#2563eb;font-size:13px;font-weight:600;cursor:pointer;padding:4px 0">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 4L6 8l4 4" stroke="#2563eb" stroke-width="1.5" stroke-linecap="round"/></svg>
+          返回搜索结果
+        </div>
+      </div>
+      <div class="company-card">
+        <div class="company-logo-wrap">
+          <div class="company-logo">宝</div>
+          <div>
+            <div class="company-name">宝武钢铁集团有限公司</div>
+            <div class="company-sub">钢铁制造 · 国有企业 · 上海·宝山</div>
+          </div>
+        </div>
+        <div class="company-badges">
+          <span class="company-badge">经营正常</span>
+          <span class="company-badge warn">⚠️ 1条风险</span>
+          <span class="company-badge">员工约22万</span>
+        </div>
+        <div class="company-action-row">
+          <div class="company-action-btn white" onclick="openInterviewMode('sell')">📊 推荐数据方案</div>
+          <div class="company-action-btn white" onclick="openInterviewMode('collect')">📦 采集数据资产</div>
+          <div class="company-action-btn outline" onclick="showToast('已添加订阅')">订阅动态</div>
+        </div>
+      </div>
+
+      <div class="insight-tabs" id="insight-tabs">
+        <div class="insight-tab active" onclick="switchInsightTab(0)">概览</div>
+        <div class="insight-tab" onclick="switchInsightTab(1)">风险</div>
+        <div class="insight-tab" onclick="switchInsightTab(2)">招投标</div>
+        <div class="insight-tab" onclick="switchInsightTab(3)">可卖数据</div>
+        <div class="insight-tab" onclick="switchInsightTab(4)">可收数据</div>
+      </div>
+
+      <div class="scroll-area" id="insight-scroll">
+        <!-- Tab 0: Overview -->
+        <div id="insight-panel-0" style="padding:0 16px 20px">
+          <div class="card" style="margin-bottom:12px">
+            <div class="section-title">📊 基本信息</div>
+            <div class="info-row"><span class="info-label">注册资本</span><span class="info-value">1,200亿元</span></div>
+            <div class="info-row"><span class="info-label">成立时间</span><span class="info-value">2016年12月</span></div>
+            <div class="info-row"><span class="info-label">法定代表人</span><span class="info-value">陈德荣</span></div>
+            <div class="info-row"><span class="info-label">员工规模</span><span class="info-value">约22万人</span></div>
+          </div>
+          <div class="card" style="margin-bottom:12px">
+            <div class="section-title">🏭 产业链位置</div>
+            <div style="display:flex;align-items:center;gap:5px;font-size:11px;flex-wrap:wrap;margin-bottom:10px">
+              <span style="padding:4px 8px;background:var(--gray-100);border-radius:6px;color:var(--gray-600)">铁矿石采购</span>
+              <span style="color:var(--gray-400)">→</span>
+              <span style="padding:4px 8px;background:var(--primary-light);border-radius:6px;color:var(--primary);font-weight:600">炼铁/炼钢</span>
+              <span style="color:var(--gray-400)">→</span>
+              <span style="padding:4px 8px;background:var(--primary-light);border-radius:6px;color:var(--primary);font-weight:600">钢材加工</span>
+              <span style="color:var(--gray-400)">→</span>
+              <span style="padding:4px 8px;background:var(--gray-100);border-radius:6px;color:var(--gray-600)">下游分销</span>
+            </div>
+            <div style="font-size:12px;color:var(--gray-500)">主要下游：汽车（35%）、建筑（28%）、家电（15%）、能源（12%）</div>
+          </div>
+          <div class="card" style="margin-bottom:12px">
+            <div class="section-title">📈 近期动态</div>
+            <div class="timeline">
+              <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div style="font-size:13px;color:var(--gray-700)">湛江基地新增冷轧产线投产，年产能增加200万吨</div>
+                <div style="font-size:11px;color:var(--gray-400);margin-top:2px">2025-03-15</div>
+              </div>
+              <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div style="font-size:13px;color:var(--gray-700)">与某新能源车企签订高强钢战略供应协议</div>
+                <div style="font-size:11px;color:var(--gray-400);margin-top:2px">2025-02-28</div>
+              </div>
+              <div class="timeline-item">
+                <div class="timeline-dot gray"></div>
+                <div style="font-size:13px;color:var(--gray-700)">发布2024年年报，营收同比增长8.3%</div>
+                <div style="font-size:11px;color:var(--gray-400);margin-top:2px">2025-01-20</div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="section-title">🤝 同类企业规模对比</div>
+            <div style="margin-bottom:10px">
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="font-weight:700;color:var(--primary)">宝武钢铁</span><span style="color:var(--gray-500)">1.32亿吨</span></div>
+              <div class="progress-bar"><div class="progress-fill" style="width:100%"></div></div>
+            </div>
+            <div style="margin-bottom:10px">
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>鞍钢集团</span><span style="color:var(--gray-500)">0.61亿吨</span></div>
+              <div class="progress-bar"><div class="progress-fill" style="width:46%"></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>沙钢集团</span><span style="color:var(--gray-500)">0.42亿吨</span></div>
+              <div class="progress-bar"><div class="progress-fill" style="width:32%"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 1: Risk (hidden by default) -->
+        <div id="insight-panel-1" style="display:none;padding:0 16px 20px">
+          <div class="card" style="margin-bottom:12px">
+            <div style="display:flex;align-items:center;gap:16px;margin-bottom:14px">
+              <div style="text-align:center">
+                <div style="font-size:32px;font-weight:800;color:var(--warning)">低</div>
+                <div style="font-size:11px;color:var(--gray-500)">综合风险</div>
+              </div>
+              <div style="flex:1">
+                <div style="margin-bottom:8px">
+                  <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px"><span>工商合规</span><span style="color:var(--success)">正常</span></div>
+                  <div class="risk-bar"><div class="risk-fill" style="width:15%;background:var(--success)"></div></div>
+                </div>
+                <div style="margin-bottom:8px">
+                  <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px"><span>司法纠纷</span><span style="color:var(--warning)">1条</span></div>
+                  <div class="risk-bar"><div class="risk-fill" style="width:30%;background:var(--warning)"></div></div>
+                </div>
+                <div>
+                  <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px"><span>经营异常</span><span style="color:var(--success)">无</span></div>
+                  <div class="risk-bar"><div class="risk-fill" style="width:5%;background:var(--success)"></div></div>
+                </div>
+              </div>
+            </div>
+            <div style="background:#fef3c7;border-radius:10px;padding:10px 12px;font-size:12px;color:#92400e">
+              ⚠️ 发现1条司法纠纷：某供应商合同纠纷案，涉案金额约1,200万元，案件处理中。
+            </div>
+          </div>
+          <div class="card">
+            <div class="section-title">📋 风险详情</div>
+            <div class="risk-row"><div><div style="font-size:13px;font-weight:600">工商注册状态</div><div style="font-size:11px;color:var(--gray-500)">存续（正常经营）</div></div><span class="badge badge-green">正常</span></div>
+            <div class="risk-row"><div><div style="font-size:13px;font-weight:600">失信被执行人</div><div style="font-size:11px;color:var(--gray-500)">未被列入失信名单</div></div><span class="badge badge-green">无</span></div>
+            <div class="risk-row"><div><div style="font-size:13px;font-weight:600">司法纠纷</div><div style="font-size:11px;color:var(--gray-500)">近1年1条，涉案1,200万</div></div><span class="badge badge-orange">1条</span></div>
+            <div class="risk-row"><div><div style="font-size:13px;font-weight:600">行政处罚</div><div style="font-size:11px;color:var(--gray-500)">近3年无记录</div></div><span class="badge badge-green">无</span></div>
+            <div class="risk-row"><div><div style="font-size:13px;font-weight:600">资质许可</div><div style="font-size:11px;color:var(--gray-500)">生产许可证有效至2027年</div></div><span class="badge badge-green">有效</span></div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Projects -->
+        <div id="insight-panel-2" style="display:none;padding:0 16px 20px">
+          <div class="project-card">
+            <div class="project-title">湛江钢铁基地冷轧产线自动化改造项目</div>
+            <div class="project-meta"><span>📍 广东·湛江</span><span>🏷️ 技改工程</span><span>⏰ 截止 04-30</span></div>
+            <div class="project-footer">
+              <div class="project-amount">约 4,800万</div>
+              <button class="btn btn-primary btn-sm" onclick="event.stopPropagation();showToast('已加入跟进列表')">跟进</button>
+            </div>
+          </div>
+          <div class="project-card">
+            <div class="project-title">宝钢股份2025年度物流运输服务框架采购</div>
+            <div class="project-meta"><span>📍 上海·宝山</span><span>🏷️ 物流服务</span><span>⏰ 截止 04-15</span></div>
+            <div class="project-footer">
+              <div class="project-amount">约 2.3亿</div>
+              <button class="btn btn-primary btn-sm" onclick="event.stopPropagation();showToast('已加入跟进列表')">跟进</button>
+            </div>
+          </div>
+          <div class="project-card">
+            <div class="project-title">武钢有限焦化厂废气治理工程</div>
+            <div class="project-meta"><span>📍 湖北·武汉</span><span>🏷️ 环保治理</span><span>⏰ 截止 03-31</span></div>
+            <div class="project-footer">
+              <div class="project-amount">约 1,600万</div>
+              <button class="btn btn-primary btn-sm" onclick="event.stopPropagation();showToast('已加入跟进列表')">跟进</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: 可卖数据（向该企业推荐） -->
+        <div id="insight-panel-3" style="display:none;padding:0 16px 20px">
+          <div style="background:linear-gradient(135deg,#eff6ff,#f0f9ff);border:1px solid #bfdbfe;border-radius:12px;padding:12px 14px;margin-bottom:14px">
+            <div style="font-size:12px;font-weight:700;color:#1d4ed8;margin-bottom:4px">✨ AI 分析：可向该企业推荐的数据</div>
+            <div style="font-size:11px;color:#3b82f6;line-height:1.6">宝武钢铁核心需求集中在原料采购决策、供应链风控、物流优化三个方向，建议优先推荐以下方案。</div>
+          </div>
+          <div class="card" style="margin-bottom:10px;border-left:3px solid var(--primary)">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+              <div style="font-size:14px;font-weight:700;color:var(--gray-800)">原料价格与采购行情包</div>
+              <span class="badge badge-orange">强烈推荐</span>
+            </div>
+            <div style="font-size:11px;color:var(--gray-500);margin-bottom:6px">铁矿石、焦煎、废钔日/周价格 + 港口库存 · 日更新</div>
+            <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">
+              <span style="font-size:10px;background:#eff6ff;color:#2563eb;padding:2px 7px;border-radius:4px">数据集</span>
+              <span style="font-size:10px;background:#f0fdf4;color:#16a34a;padding:2px 7px;border-radius:4px">可交易</span>
+              <span style="font-size:10px;background:#f1f5f9;color:#64748b;padding:2px 7px;border-radius:4px">钉联外采</span>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary btn-sm" style="flex:1" onclick="showToast('已加入方案清单')">加入方案</button>
+              <button class="btn btn-ghost btn-sm" onclick="openInterviewMode('sell')">访谈确认</button>
+            </div>
+          </div>
+          <div class="card" style="margin-bottom:10px;border-left:3px solid var(--accent)">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+              <div style="font-size:14px;font-weight:700;color:var(--gray-800)">供应商合规风控包</div>
+              <span class="badge badge-blue">推荐</span>
+            </div>
+            <div style="font-size:11px;color:var(--gray-500);margin-bottom:6px">供应商工商、司法、处罚、资质、关联风险 · 实时更新</div>
+            <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">
+              <span style="font-size:10px;background:#eff6ff;color:#2563eb;padding:2px 7px;border-radius:4px">数据集</span>
+              <span style="font-size:10px;background:#f0fdf4;color:#16a34a;padding:2px 7px;border-radius:4px">可交易</span>
+              <span style="font-size:10px;background:#f1f5f9;color:#64748b;padding:2px 7px;border-radius:4px">内部资产</span>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary btn-sm" style="flex:1" onclick="showToast('已加入方案清单')">加入方案</button>
+              <button class="btn btn-ghost btn-sm" onclick="openInterviewMode('sell')">访谈确认</button>
+            </div>
+          </div>
+          <div class="card" style="border-left:3px solid #8b5cf6">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+              <div style="font-size:14px;font-weight:700;color:var(--gray-800)">物流运力与运费指数</div>
+              <span class="badge badge-blue">推荐</span>
+            </div>
+            <div style="font-size:11px;color:var(--gray-500);margin-bottom:6px">公路/铁路/水路运费指数 + 区域运力紧张度 · 周更新</div>
+            <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">
+              <span style="font-size:10px;background:#eff6ff;color:#2563eb;padding:2px 7px;border-radius:4px">专题包</span>
+              <span style="font-size:10px;background:#f0fdf4;color:#16a34a;padding:2px 7px;border-radius:4px">可交易</span>
+              <span style="font-size:10px;background:#f1f5f9;color:#64748b;padding:2px 7px;border-radius:4px">钉联外采</span>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary btn-sm" style="flex:1" onclick="showToast('已加入方案清单')">加入方案</button>
+              <button class="btn btn-ghost btn-sm" onclick="openInterviewMode('sell')">访谈确认</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 4: 可收数据（从该企业采集） -->
+        <div id="insight-panel-4" style="display:none;padding:0 16px 20px">
+          <div style="background:linear-gradient(135deg,#f0fdf4,#ecfdf5);border:1px solid #86efac;border-radius:12px;padding:12px 14px;margin-bottom:14px">
+            <div style="font-size:12px;font-weight:700;color:#15803d;margin-bottom:4px">📦 AI 分析：可从该企业采集的数据资产</div>
+            <div style="font-size:11px;color:#16a34a;line-height:1.6">宝武钢铁作为全球最大钔企，拥有高价値数据资产。以下数据可考虑引入平台或在可信空间上架。</div>
+          </div>
+
+          <!-- 高价値数据资产 -->
+          <div class="card" style="margin-bottom:10px;border-left:3px solid #16a34a">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+              <div style="font-size:14px;font-weight:700;color:var(--gray-800)">钔材出厂实时价格数据</div>
+              <span style="font-size:10px;background:#dcfce7;color:#16a34a;padding:2px 7px;border-radius:5px;font-weight:600">高价値</span>
+            </div>
+            <div style="font-size:11px;color:var(--gray-500);margin-bottom:6px">热轧板、冷轧板、镇锌板各品种出厂价，覆盖华东、华北、华南区域，日更新</div>
+            <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">
+              <span style="font-size:10px;background:#f0fdf4;color:#16a34a;padding:2px 7px;border-radius:4px">价格类</span>
+              <span style="font-size:10px;background:#fef3c7;color:#d97706;padding:2px 7px;border-radius:4px">待洽谈</span>
+              <span style="font-size:10px;background:#f1f5f9;color:#64748b;padding:2px 7px;border-radius:4px">日更新</span>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-sm" style="flex:1;background:#16a34a;color:#fff;border:none;border-radius:8px;padding:7px;font-size:12px;font-weight:600;cursor:pointer" onclick="openInterviewMode('collect')">访谈洽谈采集</button>
+              <button class="btn btn-ghost btn-sm" onclick="showToast('已标记感兴趣')">标记感兴趣</button>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:10px;border-left:3px solid #16a34a">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+              <div style="font-size:14px;font-weight:700;color:var(--gray-800)">钔材库存与货源流向数据</div>
+              <span style="font-size:10px;background:#dcfce7;color:#16a34a;padding:2px 7px;border-radius:5px;font-weight:600">高价値</span>
+            </div>
+            <div style="font-size:11px;color:var(--gray-500);margin-bottom:6px">各基地成品库存量、货源流向、交割单量，可反映实际市场供需</div>
+            <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">
+              <span style="font-size:10px;background:#f0fdf4;color:#16a34a;padding:2px 7px;border-radius:4px">库存类</span>
+              <span style="font-size:10px;background:#fef3c7;color:#d97706;padding:2px 7px;border-radius:4px">待洽谈</span>
+              <span style="font-size:10px;background:#f1f5f9;color:#64748b;padding:2px 7px;border-radius:4px">周更新</span>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-sm" style="flex:1;background:#16a34a;color:#fff;border:none;border-radius:8px;padding:7px;font-size:12px;font-weight:600;cursor:pointer" onclick="openInterviewMode('collect')">访谈洽谈采集</button>
+              <button class="btn btn-ghost btn-sm" onclick="showToast('已标记感兴趣')">标记感兴趣</button>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:10px;border-left:3px solid #0891b2">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+              <div style="font-size:14px;font-weight:700;color:var(--gray-800)">原料采购成交价格数据</div>
+              <span style="font-size:10px;background:#cffafe;color:#0e7490;padding:2px 7px;border-radius:5px;font-weight:600">中价値</span>
+            </div>
+            <div style="font-size:11px;color:var(--gray-500);margin-bottom:6px">铁矿石、焦煎实际采购成交价，可作为市场价格校验基准</div>
+            <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">
+              <span style="font-size:10px;background:#cffafe;color:#0e7490;padding:2px 7px;border-radius:4px">价格类</span>
+              <span style="font-size:10px;background:#fef3c7;color:#d97706;padding:2px 7px;border-radius:4px">待洽谈</span>
+              <span style="font-size:10px;background:#f1f5f9;color:#64748b;padding:2px 7px;border-radius:4px">月更新</span>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-sm" style="flex:1;background:#0891b2;color:#fff;border:none;border-radius:8px;padding:7px;font-size:12px;font-weight:600;cursor:pointer" onclick="openInterviewMode('collect')">访谈洽谈采集</button>
+              <button class="btn btn-ghost btn-sm" onclick="showToast('已标记感兴趣')">标记感兴趣</button>
+            </div>
+          </div>
+
+          <div class="card" style="border-left:3px solid #94a3b8;opacity:0.7">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+              <div style="font-size:14px;font-weight:700;color:var(--gray-800)">产能调度与开工率数据</div>
+              <span style="font-size:10px;background:#f1f5f9;color:#64748b;padding:2px 7px;border-radius:5px;font-weight:600">待评估</span>
+            </div>
+            <div style="font-size:11px;color:var(--gray-500);margin-bottom:6px">各基地实际产能调配情况，开工率变化趋势</div>
+            <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">
+              <span style="font-size:10px;background:#f1f5f9;color:#64748b;padding:2px 7px;border-radius:4px">产能类</span>
+              <span style="font-size:10px;background:#fef3c7;color:#d97706;padding:2px 7px;border-radius:4px">待洽谈</span>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-sm" style="flex:1;background:#94a3b8;color:#fff;border:none;border-radius:8px;padding:7px;font-size:12px;font-weight:600;cursor:pointer" onclick="openInterviewMode('collect')">访谈洽谈采集</button>
+              <button class="btn btn-ghost btn-sm" onclick="showToast('已标记感兴趣')">标记感兴趣</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PAGE: INTERVIEW ===== -->
+    <div class="page" id="page-interview">
+      <div class="interview-header">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+          <div onclick="showPage('insight')" style="display:flex;align-items:center;gap:4px;color:#2563eb;font-size:13px;font-weight:600;cursor:pointer">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 4L6 8l4 4" stroke="#2563eb" stroke-width="1.5" stroke-linecap="round"/></svg>
+            返回企业洞察
+          </div>
+          <button class="btn btn-ghost" style="font-size:11px;padding:4px 10px" onclick="showToast('草稿已保存')">保存草稿</button>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div style="font-size:15px;font-weight:700;color:var(--gray-800)">智能访谈与采集</div>
+          <div id="iv-mode-badge" style="font-size:11px;background:#eff6ff;color:#2563eb;padding:3px 9px;border-radius:6px;font-weight:600">📊 推荐数据方案</div>
+        </div>
+        <div style="font-size:12px;color:var(--gray-500);margin-top:2px">宝武钢铁集团有限公司 · 采购部 王经理</div>
+        <div class="interview-progress">
+          <div class="interview-progress-label"><span>采集进度</span><span id="iv-progress-label">3 / 7 步骤完成</span></div>
+          <div class="progress-bar"><div class="progress-fill" id="iv-progress-bar" style="width:43%"></div></div>
+        </div>
+        <!-- 数据完整度 -->
+        <div style="display:flex;gap:6px;margin-top:10px">
+          <div style="flex:1;background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:6px 8px;text-align:center">
+            <div style="font-size:16px;font-weight:800;color:#16a34a" id="iv-filled-count">18</div>
+            <div style="font-size:10px;color:#15803d">已采集字段</div>
+          </div>
+          <div style="flex:1;background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:6px 8px;text-align:center">
+            <div style="font-size:16px;font-weight:800;color:#dc2626" id="iv-missing-count">9</div>
+            <div style="font-size:10px;color:#b91c1c">待补录字段</div>
+          </div>
+          <div style="flex:1;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:6px 8px;text-align:center">
+            <div style="font-size:16px;font-weight:800;color:#2563eb">67%</div>
+            <div style="font-size:10px;color:#1d4ed8">完整度</div>
+          </div>
+        </div>
+      </div>
+      <div class="scroll-area">
+        <!-- 模式切换按钮 -->
+        <div style="display:flex;gap:8px;padding:12px 16px 4px;flex-shrink:0">
+          <div onclick="openInterviewMode('sell')" id="iv-tab-sell" style="flex:1;text-align:center;padding:8px 6px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;background:#2563eb;color:#fff;transition:all 0.15s">📊 推荐数据</div>
+          <div onclick="openInterviewMode('collect')" id="iv-tab-collect" style="flex:1;text-align:center;padding:8px 6px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;background:#f1f5f9;color:#64748b;transition:all 0.15s">📦 采集数据</div>
+        </div>
+
+        <!-- 推荐数据模式步骤 -->
+        <div id="iv-sell-steps">
+        <div class="step-list" id="iv-step-list">
+
+          <!-- Step 1: 企业基础信息 -->
+          <div class="step-item done" onclick="openStepSheet(1)">
+            <div class="step-num done">✓</div>
+            <div style="flex:1">
+              <div class="step-name">企业基础信息确认</div>
+              <div class="step-sub">主营业务 · 规模 · 组织架构 · 决策人</div>
+              <div style="display:flex;gap:4px;margin-top:5px;flex-wrap:wrap">
+                <span style="font-size:10px;background:#dcfce7;color:#16a34a;padding:2px 6px;border-radius:4px">✓ 主营产品</span>
+                <span style="font-size:10px;background:#dcfce7;color:#16a34a;padding:2px 6px;border-radius:4px">✓ 员工规模</span>
+                <span style="font-size:10px;background:#dcfce7;color:#16a34a;padding:2px 6px;border-radius:4px">✓ 决策人</span>
+                <span style="font-size:10px;background:#dcfce7;color:#16a34a;padding:2px 6px;border-radius:4px">✓ 组织架构</span>
+              </div>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="flex-shrink:0"><path d="M6 4l4 4-4 4" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+
+          <!-- Step 2: 原料采购与供应链 -->
+          <div class="step-item done" onclick="openStepSheet(2)">
+            <div class="step-num done">✓</div>
+            <div style="flex:1">
+              <div class="step-name">原料采购与供应链</div>
+              <div class="step-sub">主要原料 · 供应商 · 采购方式 · 采购规模</div>
+              <div style="display:flex;gap:4px;margin-top:5px;flex-wrap:wrap">
+                <span style="font-size:10px;background:#dcfce7;color:#16a34a;padding:2px 6px;border-radius:4px">✓ 原料品类</span>
+                <span style="font-size:10px;background:#dcfce7;color:#16a34a;padding:2px 6px;border-radius:4px">✓ 主要供应商</span>
+                <span style="font-size:10px;background:#fef2f2;color:#dc2626;padding:2px 6px;border-radius:4px">✗ 采购价格基准</span>
+                <span style="font-size:10px;background:#dcfce7;color:#16a34a;padding:2px 6px;border-radius:4px">✓ 年采购规模</span>
+              </div>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="flex-shrink:0"><path d="M6 4l4 4-4 4" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+
+          <!-- Step 3: 生产与产能 -->
+          <div class="step-item done" onclick="openStepSheet(3)">
+            <div class="step-num done">✓</div>
+            <div style="flex:1">
+              <div class="step-name">生产与产能情况</div>
+              <div class="step-sub">产能规模 · 开工率 · 产品结构 · 成本构成</div>
+              <div style="display:flex;gap:4px;margin-top:5px;flex-wrap:wrap">
+                <span style="font-size:10px;background:#dcfce7;color:#16a34a;padding:2px 6px;border-radius:4px">✓ 年产能</span>
+                <span style="font-size:10px;background:#dcfce7;color:#16a34a;padding:2px 6px;border-radius:4px">✓ 开工率</span>
+                <span style="font-size:10px;background:#fef2f2;color:#dc2626;padding:2px 6px;border-radius:4px">✗ 吨钢成本</span>
+                <span style="font-size:10px;background:#dcfce7;color:#16a34a;padding:2px 6px;border-radius:4px">✓ 产品结构</span>
+              </div>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="flex-shrink:0"><path d="M6 4l4 4-4 4" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+
+          <!-- Step 4: 物流与仓储 (current) -->
+          <div class="step-item current" id="iv-step-4" onclick="openStepSheet(4)">
+            <div class="step-num current">4</div>
+            <div style="flex:1">
+              <div class="step-name">物流与仓储 <span style="font-size:11px;color:var(--primary)">（进行中）</span></div>
+              <div class="step-sub">运输方式 · 物流成本 · 仓储现状 · 周转效率</div>
+              <div style="display:flex;gap:4px;margin-top:5px;flex-wrap:wrap">
+                <span style="font-size:10px;background:#dcfce7;color:#16a34a;padding:2px 6px;border-radius:4px">✓ 运输方式</span>
+                <span style="font-size:10px;background:#dcfce7;color:#16a34a;padding:2px 6px;border-radius:4px">✓ 物流合作商</span>
+                <span style="font-size:10px;background:#fef2f2;color:#dc2626;padding:2px 6px;border-radius:4px">✗ 物流成本占比</span>
+                <span style="font-size:10px;background:#fef2f2;color:#dc2626;padding:2px 6px;border-radius:4px">✗ 库存周转天数</span>
+              </div>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;margin-left:auto"><path d="M6 4l4 4-4 4" stroke="#2563eb" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+
+          <!-- Step 5: 数据需求与痛点 -->
+          <div class="step-item" id="iv-step-5" onclick="openStepSheet(5)">
+            <div class="step-num">5</div>
+            <div style="flex:1">
+              <div class="step-name">数据需求与痛点</div>
+              <div class="step-sub">数据缺口 · 决策依赖 · 现有数据工具 · 痛点场景</div>
+              <div style="margin-top:5px">
+                <span style="font-size:10px;background:#f1f5f9;color:#64748b;padding:2px 6px;border-radius:4px">4个字段待采集</span>
+              </div>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="flex-shrink:0"><path d="M6 4l4 4-4 4" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+
+          <!-- Step 6: 预算与采购意愿 -->
+          <div class="step-item" id="iv-step-6" onclick="openStepSheet(6)">
+            <div class="step-num">6</div>
+            <div style="flex:1">
+              <div class="step-name">预算与采购意愿</div>
+              <div class="step-sub">数据预算 · 决策流程 · 竞品使用 · 采购时间线</div>
+              <div style="margin-top:5px">
+                <span style="font-size:10px;background:#f1f5f9;color:#64748b;padding:2px 6px;border-radius:4px">4个字段待采集</span>
+              </div>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="flex-shrink:0"><path d="M6 4l4 4-4 4" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+
+          <!-- Step 7: 跟进事项 -->
+          <div class="step-item" id="iv-step-7" onclick="openStepSheet(7)">
+            <div class="step-num">7</div>
+            <div style="flex:1">
+              <div class="step-name">跟进事项沉淀</div>
+              <div class="step-sub">待补充信息 · 下一步行动 · 商机评级 · 推荐方案</div>
+              <div style="margin-top:5px">
+                <span style="font-size:10px;background:#f1f5f9;color:#64748b;padding:2px 6px;border-radius:4px">完成前序步骤后解锁</span>
+              </div>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="flex-shrink:0"><path d="M6 4l4 4-4 4" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+
+        </div>
+        </div><!-- /iv-sell-steps -->
+
+        <!-- 采集数据模式步骤 -->
+        <div id="iv-collect-steps" style="display:none">
+          <div style="margin:8px 16px 0;background:linear-gradient(135deg,#f0fdf4,#ecfdf5);border:1px solid #86efac;border-radius:12px;padding:10px 14px">
+            <div style="font-size:12px;font-weight:700;color:#15803d;margin-bottom:4px">📦 数据资产采集目标</div>
+            <div style="font-size:11px;color:#16a34a;line-height:1.5">调查宝武钢铁可对外开放的数据资产，评估引入平台或在可信空间上架的可行性。</div>
+          </div>
+          <div class="step-list" style="margin-top:8px">
+
+            <div class="step-item current" onclick="openCollectSheet('A')">
+              <div class="step-num current">A</div>
+              <div style="flex:1">
+                <div class="step-name">数据资产盘点 <span style="font-size:11px;color:var(--primary)">（进行中）</span></div>
+                <div class="step-sub">拥有哪些数据 · 类型与规模 · 历史深度</div>
+                <div style="display:flex;gap:4px;margin-top:5px;flex-wrap:wrap">
+                  <span style="font-size:10px;background:#fef2f2;color:#dc2626;padding:2px 6px;border-radius:4px">✗ 数据类型清单</span>
+                  <span style="font-size:10px;background:#fef2f2;color:#dc2626;padding:2px 6px;border-radius:4px">✗ 历史数据深度</span>
+                  <span style="font-size:10px;background:#fef2f2;color:#dc2626;padding:2px 6px;border-radius:4px">✗ 数据规模估算</span>
+                </div>
+              </div>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="flex-shrink:0"><path d="M6 4l4 4-4 4" stroke="#2563eb" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </div>
+
+            <div class="step-item" onclick="openCollectSheet('B')">
+              <div class="step-num">B</div>
+              <div style="flex:1">
+                <div class="step-name">价格与授权意愿</div>
+                <div class="step-sub">对外授权意愿 · 合作模式 · 预期收益</div>
+                <div style="margin-top:5px"><span style="font-size:10px;background:#f1f5f9;color:#64748b;padding:2px 6px;border-radius:4px">4个字段待调查</span></div>
+              </div>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="flex-shrink:0"><path d="M6 4l4 4-4 4" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </div>
+
+            <div class="step-item" onclick="openCollectSheet('C')">
+              <div class="step-num">C</div>
+              <div style="flex:1">
+                <div class="step-name">数据质量与更新机制</div>
+                <div class="step-sub">数据准确性 · 更新频率 · 传输方式</div>
+                <div style="margin-top:5px"><span style="font-size:10px;background:#f1f5f9;color:#64748b;padding:2px 6px;border-radius:4px">4个字段待调查</span></div>
+              </div>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="flex-shrink:0"><path d="M6 4l4 4-4 4" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </div>
+
+            <div class="step-item" onclick="openCollectSheet('D')">
+              <div class="step-num">D</div>
+              <div style="flex:1">
+                <div class="step-name">可信空间上架意愿</div>
+                <div class="step-sub">是否愿意上架 · 隐私要求 · 审批流程</div>
+                <div style="margin-top:5px"><span style="font-size:10px;background:#f1f5f9;color:#64748b;padding:2px 6px;border-radius:4px">3个字段待调查</span></div>
+              </div>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="flex-shrink:0"><path d="M6 4l4 4-4 4" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </div>
+
+            <div class="step-item" onclick="openCollectSheet('E')">
+              <div class="step-num">E</div>
+              <div style="flex:1">
+                <div class="step-name">跟进与洽谈计划</div>
+                <div class="step-sub">下一步行动 · 关键联系人 · 预期合作时间线</div>
+                <div style="margin-top:5px"><span style="font-size:10px;background:#f1f5f9;color:#64748b;padding:2px 6px;border-radius:4px">3个字段待调查</span></div>
+              </div>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="flex-shrink:0"><path d="M6 4l4 4-4 4" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </div>
+
+          </div>
+        </div><!-- /iv-collect-steps -->
+
+        <!-- AI 提示区 -->
+        <div id="iv-ai-tip" style="margin:8px 16px 12px;background:linear-gradient(135deg,#eff6ff,#f0f9ff);border:1px solid #bfdbfe;border-radius:12px;padding:12px 14px">
+          <div style="font-size:12px;font-weight:700;color:#1d4ed8;margin-bottom:6px">✨ AI 数据采集建议</div>
+          <div style="font-size:11px;color:#3b82f6;line-height:1.6">根据已采集信息，建议重点补录：<strong>吨钢成本、物流成本占比、数据预算</strong>，这3个字段对后续方案推荐影响最大。</div>
+        </div>
+
+        <div style="padding:0 16px 20px;display:flex;gap:10px">
+          <button class="btn btn-primary btn-full" onclick="openSummarySheet()">生成访谈纪要</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PAGE: RADAR ===== -->
+    <div class="page" id="page-radar">
+      <div class="radar-header">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+          <div style="font-size:16px;font-weight:700;color:var(--gray-800)">项目与商机雷达</div>
+          <button class="btn btn-primary btn-sm" onclick="openSubscribeSheet()">+ 订阅</button>
+        </div>
+        <div class="filter-scroll">
+          <div class="filter-chip active" onclick="setFilter(this)">全部</div>
+          <div class="filter-chip" onclick="setFilter(this)">招投标</div>
+          <div class="filter-chip" onclick="setFilter(this)">技改/扩产</div>
+          <div class="filter-chip" onclick="setFilter(this)">环保治理</div>
+          <div class="filter-chip" onclick="setFilter(this)">物流配套</div>
+          <div class="filter-chip" onclick="setFilter(this)">园区招商</div>
+          <div class="filter-chip" onclick="setFilter(this)">华东</div>
+          <div class="filter-chip" onclick="setFilter(this)">华北</div>
+          <div class="filter-chip" onclick="setFilter(this)">华南</div>
+        </div>
+      </div>
+      <div class="scroll-area">
+        <div style="padding:14px 16px">
+          <div style="display:flex;gap:8px;margin-bottom:14px">
+            <div style="flex:1;background:#fff;border-radius:12px;padding:12px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,0.05)">
+              <div style="font-size:20px;font-weight:800;color:var(--primary)">248</div>
+              <div style="font-size:11px;color:var(--gray-500)">本周新增</div>
+            </div>
+            <div style="flex:1;background:#fff;border-radius:12px;padding:12px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,0.05)">
+              <div style="font-size:20px;font-weight:800;color:var(--primary)">36.4亿</div>
+              <div style="font-size:11px;color:var(--gray-500)">总金额</div>
+            </div>
+            <div style="flex:1;background:#fff;border-radius:12px;padding:12px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,0.05)">
+              <div style="font-size:20px;font-weight:800;color:var(--success)">12</div>
+              <div style="font-size:11px;color:var(--gray-500)">已跟进</div>
+            </div>
+          </div>
+
+          <div class="project-card">
+            <div class="project-title">某大型钢铁企业2025年度设备维保服务采购</div>
+            <div class="project-meta"><span>📍 江苏·南京</span><span class="badge badge-orange">技改/扩产</span></div>
+            <div style="font-size:12px;color:var(--gray-500);margin-bottom:10px;line-height:1.5">涵盖高炉、转炉、连铸机等核心设备的年度维保服务，要求具备冶金设备维保资质。</div>
+            <div class="project-footer">
+              <div>
+                <div class="project-amount">约 6,200万</div>
+                <div class="project-deadline">⏰ 还剩 8 天</div>
+              </div>
+              <div style="display:flex;gap:6px">
+                <button class="btn btn-ghost btn-sm" onclick="showPage('insight')">查企业</button>
+                <button class="btn btn-primary btn-sm" onclick="showToast('已加入跟进列表')">跟进</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="project-card">
+            <div class="project-title">华南某化工园区新建危化品仓储物流中心</div>
+            <div class="project-meta"><span>📍 广东·惠州</span><span class="badge badge-blue">园区招商</span></div>
+            <div style="font-size:12px;color:var(--gray-500);margin-bottom:10px;line-height:1.5">惠州大亚湾化工园区新建危化品仓储物流中心，招募具有危化品储运资质的物流服务商入驻。</div>
+            <div class="project-footer">
+              <div>
+                <div class="project-amount">约 1.8亿</div>
+                <div style="font-size:11px;color:var(--warning);font-weight:500">⏰ 还剩 15 天</div>
+              </div>
+              <div style="display:flex;gap:6px">
+                <button class="btn btn-ghost btn-sm" onclick="showToast('已添加订阅')">订阅类似</button>
+                <button class="btn btn-primary btn-sm" onclick="showToast('已加入跟进列表')">跟进</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="project-card">
+            <div class="project-title">西南某装备制造企业环保烟气治理EPC项目</div>
+            <div class="project-meta"><span>📍 四川·成都</span><span class="badge badge-green">环保治理</span></div>
+            <div style="font-size:12px;color:var(--gray-500);margin-bottom:10px;line-height:1.5">对铸造车间烟气进行收集处理，含布袋除尘、脱硫脱硝及在线监测系统，要求EPC总承包。</div>
+            <div class="project-footer">
+              <div>
+                <div class="project-amount">约 3,400万</div>
+                <div style="font-size:11px;color:var(--gray-400);font-weight:500">⏰ 还剩 22 天</div>
+              </div>
+              <div style="display:flex;gap:6px">
+                <button class="btn btn-ghost btn-sm" onclick="showToast('已添加订阅')">订阅类似</button>
+                <button class="btn btn-primary btn-sm" onclick="showToast('已加入跟进列表')">跟进</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="project-card">
+            <div class="project-title">华北某建材集团水泥产线技改扩产项目</div>
+            <div class="project-meta"><span>📍 河北·唐山</span><span class="badge badge-orange">技改/扩产</span></div>
+            <div style="font-size:12px;color:var(--gray-500);margin-bottom:10px;line-height:1.5">对现有2条水泥生产线进行技改，新增日产5000吨熟料生产线一条，同步配套余热发电系统。</div>
+            <div class="project-footer">
+              <div>
+                <div class="project-amount">约 9,800万</div>
+                <div style="font-size:11px;color:var(--gray-400);font-weight:500">⏰ 还剩 30 天</div>
+              </div>
+              <div style="display:flex;gap:6px">
+                <button class="btn btn-ghost btn-sm" onclick="showToast('已添加订阅')">订阅类似</button>
+                <button class="btn btn-primary btn-sm" onclick="showToast('已加入跟进列表')">跟进</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PAGE: TOPICS ===== -->
+    <div class="page" id="page-topics">
+      <div style="background:#fff;padding:12px 16px;border-bottom:1px solid var(--gray-100);flex-shrink:0">
+        <div style="font-size:16px;font-weight:700;color:var(--gray-800);margin-bottom:4px">行业专题与数据包</div>
+        <div style="font-size:12px;color:var(--gray-500)">可理解、可采购的行业解决方案</div>
+      </div>
+      <div class="role-switch" style="margin-top:12px">
+        <div class="role-btn active" id="role-mfg" onclick="switchRole('mfg')">生产性企业</div>
+        <div class="role-btn" id="role-svc" onclick="switchRole('svc')">生产服务性企业</div>
+      </div>
+      <div class="scroll-area">
+        <div style="padding:0 16px 20px">
+          <!-- Manufacturing -->
+          <div id="topics-mfg-panel">
+            <div style="font-size:12px;color:var(--gray-500);margin-bottom:12px">围绕「降本 · 保供 · 控风险 · 稳生产」</div>
+            <div class="topic-card" onclick="openTopicSheet('原料价格与采购行情','铁矿石、焦煤、废钢等大宗原料现货价格、期货行情与港口库存，支持采购成本管控与套期保值决策。','12个数据集','日更新')">
+              <div class="topic-icon-wrap">📊</div>
+              <div class="topic-info">
+                <div class="topic-name">原料价格与采购行情</div>
+                <div class="topic-desc">铁矿石、焦煤、废钢等大宗原料现货价格、期货行情与港口库存</div>
+                <div class="topic-meta"><span class="badge badge-gray">12个数据集</span><span class="badge badge-gray">日更新</span><span class="badge badge-orange">热门</span></div>
+              </div>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;margin-top:4px"><path d="M6 4l4 4-4 4" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </div>
+            <div class="topic-card" onclick="openTopicSheet('供应商准入与合作风控','供应商工商注册、司法纠纷、行政处罚、资质许可、关联风险全维度评估，支持供应商准入审查。','8个数据集','实时')">
+              <div class="topic-icon-wrap">🛡️</div>
+              <div class="topic-info">
+                <div class="topic-name">供应商准入与合作风控</div>
+                <div class="topic-desc">供应商工商、司法、处罚、资质、关联风险全维度评估</div>
+                <div class="topic-meta"><span class="badge badge-gray">8个数据集</span><span class="badge badge-gray">实时</span><span class="badge badge-blue">推荐</span></div>
+              </div>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;margin-top:4px"><path d="M6 4l4 4-4 4" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </div>
+            <div class="topic-card" onclick="openTopicSheet('供应链库存与物流分析','全国主要品种社会库存、厂库数据，结合公路/铁路/水路运费指数与区域运力数据。','10个数据集','周更新')">
+              <div class="topic-icon-wrap">🚛</div>
+              <div class="topic-info">
+                <div class="topic-name">供应链库存与物流分析</div>
+                <div class="topic-desc">全国主要品种库存数据 + 运费指数 + 区域运力紧张度</div>
+                <div class="topic-meta"><span class="badge badge-gray">10个数据集</span><span class="badge badge-gray">周更新</span></div>
+              </div>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;margin-top:4px"><path d="M6 4l4 4-4 4" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </div>
+            <div class="topic-card" onclick="openTopicSheet('产能规划与行业景气分析','全国主要行业产能、开工率、产销率、扩产动态月报，结合景气指数与PMI数据。','7个数据集','月更新')">
+              <div class="topic-icon-wrap">📈</div>
+              <div class="topic-info">
+                <div class="topic-name">产能规划与行业景气分析</div>
+                <div class="topic-desc">行业产能、开工率、产销率、扩产动态与景气指数</div>
+                <div class="topic-meta"><span class="badge badge-gray">7个数据集</span><span class="badge badge-gray">月更新</span></div>
+              </div>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;margin-top:4px"><path d="M6 4l4 4-4 4" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </div>
+            <div class="topic-card" onclick="openTopicSheet('政策、能耗与合规分析','工业政策、能耗双控、限产政策、环保处罚与安监事故数据，支持合规风险预判。','6个数据集','不定期')">
+              <div class="topic-icon-wrap">📋</div>
+              <div class="topic-info">
+                <div class="topic-name">政策、能耗与合规分析</div>
+                <div class="topic-desc">工业政策、能耗双控、限产、环保处罚与安监事故数据</div>
+                <div class="topic-meta"><span class="badge badge-gray">6个数据集</span><span class="badge badge-gray">不定期</span></div>
+              </div>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;margin-top:4px"><path d="M6 4l4 4-4 4" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </div>
+          </div>
+          <!-- Service -->
+          <div id="topics-svc-panel" style="display:none">
+            <div style="font-size:12px;color:var(--gray-500);margin-bottom:12px">围绕「找客户 · 拿项目 · 防坏账 · 做匹配」</div>
+            <div class="topic-card" onclick="openTopicSheet('工厂客户开发','全国工厂名录、产业园区数据、工厂经营动态与联系方式，支持目标客户筛选与精准触达。','9个数据集','月更新')">
+              <div class="topic-icon-wrap">🏭</div>
+              <div class="topic-info">
+                <div class="topic-name">工厂客户开发</div>
+                <div class="topic-desc">工厂名录、产业园区数据、工厂经营动态与联系方式</div>
+                <div class="topic-meta"><span class="badge badge-gray">9个数据集</span><span class="badge badge-orange">热门</span></div>
+              </div>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;margin-top:4px"><path d="M6 4l4 4-4 4" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </div>
+            <div class="topic-card" onclick="openTopicSheet('项目机会雷达','工业类招投标、技改、扩产、环保治理、物流配套与园区招商项目聚合，支持订阅推送。','5个数据集','实时')">
+              <div class="topic-icon-wrap">📡</div>
+              <div class="topic-info">
+                <div class="topic-name">项目机会雷达</div>
+                <div class="topic-desc">招投标、技改、扩产、环保、物流配套与园区项目聚合</div>
+                <div class="topic-meta"><span class="badge badge-gray">5个数据集</span><span class="badge badge-orange">热门</span></div>
+              </div>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;margin-top:4px"><path d="M6 4l4 4-4 4" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </div>
+            <div class="topic-card" onclick="openTopicSheet('合作客户风险评估','客户工商、司法、失信、经营异常、回款风险与行业信用数据，支持客户分层管理与坏账预警。','8个数据集','实时')">
+              <div class="topic-icon-wrap">⚠️</div>
+              <div class="topic-info">
+                <div class="topic-name">合作客户风险评估</div>
+                <div class="topic-desc">客户工商、司法、失信、经营异常与回款风险数据</div>
+                <div class="topic-meta"><span class="badge badge-gray">8个数据集</span><span class="badge badge-blue">推荐</span></div>
+              </div>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;margin-top:4px"><path d="M6 4l4 4-4 4" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </div>
+            <div class="topic-card" onclick="openTopicSheet('区域产业集群与网点布局','全国产业集群分布、园区招商动态与区域制造业活跃度数据，支持服务网点布局规划。','6个数据集','季更新')">
+              <div class="topic-icon-wrap">🗺️</div>
+              <div class="topic-info">
+                <div class="topic-name">区域产业集群与网点布局</div>
+                <div class="topic-desc">产业集群分布、园区招商动态与区域制造业活跃度</div>
+                <div class="topic-meta"><span class="badge badge-gray">6个数据集</span><span class="badge badge-gray">季更新</span></div>
+              </div>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;margin-top:4px"><path d="M6 4l4 4-4 4" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PAGE: SUBSCRIPTION ===== -->
+    <div class="page" id="page-subscription">
+      <div style="background:#fff;padding:12px 16px;border-bottom:1px solid var(--gray-100);flex-shrink:0;display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <div style="font-size:16px;font-weight:700;color:var(--gray-800)">订阅与监测</div>
+          <div style="font-size:12px;color:var(--gray-500);margin-top:2px">持续跟踪企业、项目与行业变化</div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openSubscribeSheet()">+ 新增</button>
+      </div>
+      <div class="scroll-area">
+        <div style="padding:14px 16px">
+          <!-- Alert banner -->
+          <div style="background:#fef3c7;border:1px solid #fcd34d;border-radius:14px;padding:12px 14px;margin-bottom:14px;display:flex;align-items:flex-start;gap:10px">
+            <span style="font-size:18px;flex-shrink:0">🔔</span>
+            <div style="flex:1">
+              <div style="font-size:13px;font-weight:700;color:#92400e;margin-bottom:4px">今日 3 条新预警</div>
+              <div style="font-size:12px;color:#b45309;line-height:1.5">螺纹钢价格下跌超3%、宝武钢铁新增司法纠纷、华东物流运力紧张</div>
+            </div>
+            <button class="btn btn-ghost btn-sm" style="flex-shrink:0;font-size:11px" onclick="showToast('已查看全部预警')">查看</button>
+          </div>
+
+          <div class="section-title">最新预警</div>
+          <div class="alert-card">
+            <div class="alert-icon">📉</div>
+            <div class="alert-content">
+              <div class="alert-title">螺纹钢现货价格下跌预警</div>
+              <div class="alert-desc">上海螺纹钢今日下跌 3.2%，报 3,680元/吨，触发 -3% 预警阈值。</div>
+              <div class="alert-time">今天 09:32</div>
+            </div>
+          </div>
+          <div class="alert-card" style="background:#fee2e2;border-color:#fca5a5">
+            <div class="alert-icon">⚠️</div>
+            <div class="alert-content">
+              <div class="alert-title" style="color:#991b1b">宝武钢铁新增司法纠纷</div>
+              <div class="alert-desc" style="color:#b91c1c">「宝武钢铁集团」新增1条司法纠纷，涉案金额约1,200万元。</div>
+              <div class="alert-time" style="color:#dc2626">今天 08:15</div>
+            </div>
+          </div>
+          <div class="alert-card" style="background:#f0fdf4;border-color:#86efac">
+            <div class="alert-icon">🚛</div>
+            <div class="alert-content">
+              <div class="alert-title" style="color:#14532d">华东物流运力紧张</div>
+              <div class="alert-desc" style="color:#166534">华东物流健康指数降至 62.3，进入紧张区间。</div>
+              <div class="alert-time" style="color:#16a34a">昨天 17:45</div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+          <div class="section-title">我的订阅</div>
+          <div class="sub-card"><div class="sub-icon">🏭</div><div class="sub-info"><div class="sub-name">宝武钢铁集团 · 企业动态</div><div class="sub-meta">工商变更、司法、招投标 · 实时推送</div></div><div class="toggle on" onclick="toggleSwitch(this)"></div></div>
+          <div class="sub-card"><div class="sub-icon">📊</div><div class="sub-info"><div class="sub-name">螺纹钢现货价格 · 预警</div><div class="sub-meta">日涨跌幅超 ±3% 时推送</div></div><div class="toggle on" onclick="toggleSwitch(this)"></div></div>
+          <div class="sub-card"><div class="sub-icon">📡</div><div class="sub-info"><div class="sub-name">钢铁行业 · 招投标项目</div><div class="sub-meta">技改/扩产类 · 华东+华北 · 每日</div></div><div class="toggle on" onclick="toggleSwitch(this)"></div></div>
+          <div class="sub-card"><div class="sub-icon">🚛</div><div class="sub-info"><div class="sub-name">华东物流健康指数</div><div class="sub-meta">指数变化超 5% 时推送</div></div><div class="toggle" onclick="toggleSwitch(this)"></div></div>
+          <div class="sub-card"><div class="sub-icon">📈</div><div class="sub-info"><div class="sub-name">铁矿石进口价格 · 周报</div><div class="sub-meta">每周五推送 · 含港口库存</div></div><div class="toggle on" onclick="toggleSwitch(this)"></div></div>
+        </div>
+      </div>
+    </div>
+
+    </div><!-- /page-area -->
+
+    <!-- ===== BOTTOM TAB BAR ===== -->
+    <div class="tabbar">
+      <!-- 随手采 FAB 悬浮按钮 -->
+      <div class="fab-quick-capture" onclick="openQuickCapture()">
+        <div class="fab-icon">📸</div>
+        <div class="fab-label">随手采</div>
+      </div>
+
+      <div class="tab-item active" id="tab-home" onclick="showPage('home')">
+        <div class="tab-icon">🏠</div>
+        <div class="tab-label">首页</div>
+      </div>
+      <div class="tab-item" id="tab-search" onclick="showPage('search')">
+        <div class="tab-icon">🔍</div>
+        <div class="tab-label">AI找数</div>
+      </div>
+      <!-- 中间占位，给FAB留出空间 -->
+      <div class="tab-item" style="min-width:52px;pointer-events:none;opacity:0">
+        <div class="tab-icon"> </div>
+        <div class="tab-label"> </div>
+      </div>
+      <div class="tab-item" id="tab-topics" onclick="showPage('topics')">
+        <div class="tab-icon">📦</div>
+        <div class="tab-label">专题</div>
+      </div>
+      <div class="tab-item" id="tab-subscription" onclick="showPage('subscription')">
+        <div style="position:relative;display:inline-block">
+          <div class="tab-icon">🔔</div>
+          <span class="tab-dot"></span>
+        </div>
+        <div class="tab-label">订阅</div>
+      </div>
+    </div>
+
+    <!-- ===== SHEETS ===== -->
+
+    <!-- Interview Step Sheet (dynamic) -->
+    <div class="sheet-overlay" id="sheet-interview" onclick="closeSheet('sheet-interview')">
+      <div class="sheet" onclick="event.stopPropagation()" style="max-height:88%">
+        <div class="sheet-handle"></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:0 20px 12px">
+          <div class="sheet-title" id="iv-sheet-title" style="margin:0;padding:0">步骤 4：物流与仓储</div>
+          <div id="iv-sheet-badge" style="font-size:11px;background:#fef2f2;color:#dc2626;padding:3px 8px;border-radius:6px;font-weight:600">2个待录</div>
+        </div>
+        <div class="sheet-body" id="iv-sheet-body" style="overflow-y:auto;max-height:calc(88vh - 100px)">
+          <!-- dynamically filled by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary Sheet -->
+    <div class="sheet-overlay" id="sheet-summary" onclick="closeSheet('sheet-summary')">
+      <div class="sheet" onclick="event.stopPropagation()">
+        <div class="sheet-handle"></div>
+        <div class="sheet-title">📝 访谈纪要预览</div>
+        <div class="sheet-body">
+          <div style="background:var(--gray-50);border-radius:12px;padding:14px;font-size:13px;color:var(--gray-700);line-height:1.8;margin-bottom:16px">
+            <div style="font-weight:700;margin-bottom:6px">宝武钢铁集团有限公司</div>
+            <div><strong>访谈时间：</strong>2025-04-18 &nbsp; <strong>接待人：</strong>采购部 王经理</div>
+            <div class="divider"></div>
+            <div style="font-weight:700;margin-bottom:6px">核心信息摘要</div>
+            <div>1. 主营热轧、冷轧、镀锌板等钢材，年产能约1.3亿吨。</div>
+            <div>2. 原料采购以铁矿石、焦煤为主，年采购规模约2,000亿元。</div>
+            <div>3. 物流以公路（60%）、铁路（30%）、水路（10%）为主。</div>
+            <div>4. 对原料价格预测数据、供应商风险数据有明确需求。</div>
+            <div class="divider"></div>
+            <div style="font-weight:700;margin-bottom:6px">待跟进事项</div>
+            <div>• 补录物流成本占比和库存周转天数</div>
+            <div>• 发送原料价格包与供应商风控包方案</div>
+            <div>• 下次拜访确认采购预算与决策流程</div>
+          </div>
+          <div style="display:flex;gap:8px;padding-bottom:10px">
+            <button class="btn btn-primary btn-full" onclick="showToast('纪要已保存并生成商机');closeSheet('sheet-summary')">保存并生成商机</button>
+            <button class="btn btn-ghost" onclick="showToast('已复制')">复制</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subscribe Sheet -->
+    <div class="sheet-overlay" id="sheet-subscribe" onclick="closeSheet('sheet-subscribe')">
+      <div class="sheet" onclick="event.stopPropagation()">
+        <div class="sheet-handle"></div>
+        <div class="sheet-title">🔔 新增订阅</div>
+        <div class="sheet-body">
+          <div class="form-group">
+            <label class="form-label">订阅类型</label>
+            <select class="form-select" onchange="updateSubForm(this)">
+              <option value="company">企业动态</option>
+              <option value="project">项目招标</option>
+              <option value="price">价格指数</option>
+              <option value="risk">风险预警</option>
+            </select>
+          </div>
+          <div id="sub-company-fields">
+            <div class="form-group">
+              <label class="form-label">企业名称</label>
+              <input class="form-input" placeholder="输入企业名称搜索…">
+            </div>
+            <div class="form-group">
+              <label class="form-label">监测内容</label>
+              <div class="check-row"><input type="checkbox" checked><span>工商变更</span></div>
+              <div class="check-row"><input type="checkbox" checked><span>司法纠纷</span></div>
+              <div class="check-row"><input type="checkbox" checked><span>招投标动态</span></div>
+              <div class="check-row"><input type="checkbox"><span>经营异常</span></div>
+            </div>
+          </div>
+          <div id="sub-project-fields" style="display:none">
+            <div class="form-group">
+              <label class="form-label">项目类型</label>
+              <div class="check-row"><input type="checkbox" checked><span>招投标</span></div>
+              <div class="check-row"><input type="checkbox" checked><span>技改/扩产</span></div>
+              <div class="check-row"><input type="checkbox"><span>环保治理</span></div>
+              <div class="check-row"><input type="checkbox"><span>物流配套</span></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">地区范围</label>
+              <select class="form-select"><option>全国</option><option>华东</option><option>华北</option><option>华南</option></select>
+            </div>
+          </div>
+          <div id="sub-price-fields" style="display:none">
+            <div class="form-group">
+              <label class="form-label">价格品种</label>
+              <select class="form-select"><option>螺纹钢现货价格</option><option>铁矿石进口价格</option><option>焦煤价格</option><option>废钢价格</option></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">预警阈值</label>
+              <select class="form-select"><option>±1%</option><option selected>±3%</option><option>±5%</option></select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">推送频率</label>
+            <select class="form-select"><option>实时推送</option><option>每日汇总</option><option>每周汇总</option></select>
+          </div>
+          <div style="display:flex;gap:10px;padding-bottom:10px">
+            <button class="btn btn-primary btn-full" onclick="showToast('订阅已添加');closeSheet('sheet-subscribe')">确认订阅</button>
+            <button class="btn btn-ghost" onclick="closeSheet('sheet-subscribe')">取消</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Topic Sheet -->
+    <div class="sheet-overlay" id="sheet-topic" onclick="closeSheet('sheet-topic')">
+      <div class="sheet" onclick="event.stopPropagation()">
+        <div class="sheet-handle"></div>
+        <div class="sheet-title" id="topic-sheet-title">专题详情</div>
+        <div class="sheet-body">
+          <div id="topic-sheet-body" style="font-size:13px;color:var(--gray-700);line-height:1.7;margin-bottom:14px"></div>
+          <div id="topic-sheet-meta" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px"></div>
+          <div style="display:flex;gap:10px;padding-bottom:10px">
+            <button class="btn btn-primary btn-full" onclick="showToast('已加入采购清单');closeSheet('sheet-topic')">加入采购清单</button>
+            <button class="btn btn-outline" onclick="showToast('已添加订阅');closeSheet('sheet-topic')">订阅</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Compare Sheet -->
+    <div class="sheet-overlay" id="sheet-compare" onclick="closeSheet('sheet-compare')">
+      <div class="sheet" onclick="event.stopPropagation()" style="max-height:92%">
+        <div class="sheet-handle"></div>
+        <div style="padding:0 20px 14px;display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <div style="font-size:16px;font-weight:800;color:#1e293b">📊 数据集对比</div>
+            <div style="font-size:11px;color:#94a3b8;margin-top:2px">并排对比关键属性，助您决策采购</div>
+          </div>
+          <button onclick="closeSheet('sheet-compare')" style="background:transparent;border:none;font-size:20px;color:#94a3b8;cursor:pointer">×</button>
+        </div>
+        <div class="sheet-body" style="overflow-x:auto;padding:0">
+          <div id="compare-table-wrap" style="padding:0 16px 20px;min-width:100%"></div>
+        </div>
+        <div style="padding:12px 16px;border-top:1px solid #f1f5f9;display:flex;gap:10px">
+          <button class="btn btn-primary btn-full" onclick="showToast('已全部加入采购清单');closeSheet('sheet-compare')">&#10003; 全部加入采购清单</button>
+          <button class="btn btn-outline" onclick="closeSheet('sheet-compare')">&#8592; 返回</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Capture Sheet -->
+    <div class="sheet-overlay" id="sheet-quick-capture" onclick="closeSheet('sheet-quick-capture')">
+      <div class="sheet" onclick="event.stopPropagation()" style="max-height:92%">
+        <div class="sheet-handle"></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:0 20px 14px">
+          <div>
+            <div style="font-size:16px;font-weight:800;color:#1e293b">📸 随手采</div>
+            <div style="font-size:11px;color:#94a3b8;margin-top:2px">随手记录价格，自动入库</div>
+          </div>
+          <div id="qc-save-badge" style="font-size:11px;background:#fef3c7;color:#d97706;padding:3px 9px;border-radius:6px;font-weight:600">待填写</div>
+        </div>
+        <div class="sheet-body" style="overflow-y:auto;max-height:calc(92vh - 80px)">
+
+          <!-- 商品信息区 -->
+          <div style="background:#f8fafc;border-radius:14px;padding:14px 16px;margin-bottom:14px">
+            <div style="font-size:12px;font-weight:700;color:#475569;margin-bottom:10px">📌 商品信息</div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div>
+                <div style="font-size:11px;color:#94a3b8;margin-bottom:4px">商品名称 <span style="color:#ef4444">*</span></div>
+                <input id="qc-product" class="form-input" placeholder="如：螺纹钔现货、热轧板、铁矿石…" style="font-size:13px">
+              </div>
+              <div style="display:flex;gap:10px">
+                <div style="flex:1">
+                  <div style="font-size:11px;color:#94a3b8;margin-bottom:4px">规格/型号</div>
+                  <input id="qc-spec" class="form-input" placeholder="如：HRB400 直径 16mm" style="font-size:13px">
+                </div>
+                <div style="flex:1">
+                  <div style="font-size:11px;color:#94a3b8;margin-bottom:4px">单位</div>
+                  <select id="qc-unit" class="form-select" style="font-size:13px">
+                    <option>元/吨</option>
+                    <option>元/块</option>
+                    <option>元/米</option>
+                    <option>元/根</option>
+                    <option>元/公斤</option>
+                    <option>元/公斤</option>
+                    <option>元/升</option>
+                    <option>元/个</option>
+                    <option>其他</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 价格输入区 -->
+          <div style="background:linear-gradient(135deg,#fff7ed,#fef3c7);border:1.5px solid #fed7aa;border-radius:14px;padding:14px 16px;margin-bottom:14px">
+            <div style="font-size:12px;font-weight:700;color:#c2410c;margin-bottom:10px">💰 价格信息 <span style="color:#ef4444">*</span></div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+              <div style="font-size:28px;font-weight:900;color:#ea580c">￥</div>
+              <input id="qc-price" type="number" inputmode="decimal" placeholder="0.00" style="flex:1;font-size:28px;font-weight:800;color:#ea580c;border:none;background:transparent;outline:none;width:100%" oninput="updateQCSaveBadge()">
+            </div>
+            <div style="display:flex;gap:8px">
+              <div style="flex:1">
+                <div style="font-size:11px;color:#92400e;margin-bottom:4px">价格类型</div>
+                <select id="qc-price-type" class="form-select" style="font-size:12px;background:#fff">
+                  <option>出厂价</option>
+                  <option>市场报价</option>
+                  <option>成交价</option>
+                  <option>招标价</option>
+                  <option>平台展示价</option>
+                  <option>其他</option>
+                </select>
+              </div>
+              <div style="flex:1">
+                <div style="font-size:11px;color:#92400e;margin-bottom:4px">有效期</div>
+                <select id="qc-validity" class="form-select" style="font-size:12px;background:#fff">
+                  <option>当天</option>
+                  <option selected>本周</option>
+                  <option>本月</option>
+                  <option>长期有效</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- 来源信息区 -->
+          <div style="background:#f8fafc;border-radius:14px;padding:14px 16px;margin-bottom:14px">
+            <div style="font-size:12px;font-weight:700;color:#475569;margin-bottom:10px">🏗️ 来源信息</div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div>
+                <div style="font-size:11px;color:#94a3b8;margin-bottom:4px">供应商/报价方</div>
+                <input id="qc-supplier" class="form-input" placeholder="供应商名称或报价方" style="font-size:13px">
+              </div>
+              <div style="display:flex;gap:10px">
+                <div style="flex:1">
+                  <div style="font-size:11px;color:#94a3b8;margin-bottom:4px">采集地点</div>
+                  <div style="display:flex;gap:6px;align-items:center">
+                    <input id="qc-location" class="form-input" placeholder="如：上海宝山、华东市场" style="font-size:13px;flex:1">
+                    <button id="qc-locate-btn" onclick="autoLocate()" title="自动识别地点" style="width:38px;height:38px;border:none;border-radius:10px;background:#eff6ff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:background 0.2s">
+                      <svg id="qc-locate-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="12" cy="12" r="3.5" stroke="#2563eb" stroke-width="2"/>
+                        <path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="#2563eb" stroke-width="2" stroke-linecap="round"/>
+                        <circle cx="12" cy="12" r="8" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="3 2"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <div style="flex:1">
+                  <div style="font-size:11px;color:#94a3b8;margin-bottom:4px">渠道</div>
+                  <select id="qc-channel" class="form-select" style="font-size:12px">
+                    <option>现场谈话</option>
+                    <option>客户提供</option>
+                    <option>市场展示</option>
+                    <option>电话调研</option>
+                    <option>微信/邮件</option>
+                    <option>其他</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 备注区 -->
+          <div style="margin-bottom:16px">
+            <div style="font-size:11px;color:#94a3b8;margin-bottom:6px">📝 备注（可选）</div>
+            <textarea id="qc-note" style="width:100%;height:60px;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;font-size:12px;color:#374151;resize:none;outline:none;font-family:inherit" placeholder="补充说明，如：含运费、含税、批量价格、谈判空间…"></textarea>
+          </div>
+
+          <!-- 操作按钮 -->
+          <div style="display:flex;gap:10px;padding-bottom:10px">
+            <button class="btn btn-primary btn-full" style="background:linear-gradient(135deg,#f97316,#ef4444);border:none;font-size:14px" onclick="saveQuickCapture()">✅ 保存入库</button>
+            <button class="btn btn-ghost" onclick="closeSheet('sheet-quick-capture')">取消</button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Capture History Sheet -->
+    <div class="sheet-overlay" id="sheet-qc-history" onclick="closeSheet('sheet-qc-history')">
+      <div class="sheet" onclick="event.stopPropagation()" style="max-height:85%">
+        <div class="sheet-handle"></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:0 20px 14px">
+          <div style="font-size:16px;font-weight:800;color:#1e293b">📊 采集记录</div>
+          <button class="btn btn-primary btn-sm" onclick="openQuickCapture()">＋ 新增</button>
+        </div>
+        <div class="sheet-body" style="overflow-y:auto;max-height:calc(85vh - 80px)" id="qc-history-body">
+          <!-- dynamically filled -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast"></div>
+
+  </div><!-- /screen -->
+</div><!-- /phone -->
+</div><!-- /phone-wrap -->
+
+<script>
+// ===== Navigation =====
+const pageTabMap = {
+  home: 'tab-home',
+  search: 'tab-search',
+  insight: null,
+  interview: null,
+  radar: 'tab-radar',
+  topics: 'tab-topics',
+  subscription: 'tab-subscription'
+};
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+  const page = document.getElementById('page-' + name);
+  if (page) page.classList.add('active');
+  const tabId = pageTabMap[name];
+  if (tabId) document.getElementById(tabId).classList.add('active');
+  // scroll to top
+  const scroll = page && page.querySelector('.scroll-area');
+  if (scroll) scroll.scrollTop = 0;
+}
+
+// ===== Search tabs & Price Intent =====
+let currentSearchMode = 'data'; // 'data' | 'price' | 'need'
+const priceKeywords = ['价格','报价','多少錢','多少元','出厂价','市场价','成交价','最低价','比价','行情','行价','价位','报价单','报价表'];
+const needKeywords = ['怎么','如何','帮我','我想','我要','我需要','判断','评估','分析','决策','时机','方案','建议','应该','能不能','有没有办法','怎样'];
+
+// Need intent query label mapping
+const needQueryMap = [
+  { kws: ['采购','买','时机','什么时候'], label: '采购时机判断' },
+  { kws: ['供应商','风险','评估','合规'], label: '供应商风险评估' },
+  { kws: ['市场','规模','行业','了解'], label: '市场规模分析' },
+  { kws: ['价格','涨','跌','预测'], label: '价格趋势预测' },
+  { kws: ['客户','拜访','准备'], label: '客户拜访准备' },
+];
+
+function detectIntent(val) {
+  const priceBanner = document.getElementById('price-intent-banner');
+  const needBanner = document.getElementById('need-intent-banner');
+  if (!priceBanner || !needBanner) return;
+  if (currentSearchMode !== 'data') {
+    priceBanner.style.display = 'none';
+    needBanner.style.display = 'none';
+    return;
+  }
+  const hasPriceWord = priceKeywords.some(kw => val.includes(kw));
+  const hasNeedWord = needKeywords.some(kw => val.includes(kw));
+  // Need intent takes priority over price intent
+  if (hasNeedWord && !hasPriceWord) {
+    needBanner.style.display = 'flex';
+    priceBanner.style.display = 'none';
+  } else if (hasPriceWord) {
+    priceBanner.style.display = 'flex';
+    needBanner.style.display = 'none';
+  } else {
+    priceBanner.style.display = 'none';
+    needBanner.style.display = 'none';
+  }
+}
+
+// Keep old name for compatibility
+function detectPriceIntent(val) { detectIntent(val); }
+
+function triggerSearch() {
+  const val = document.getElementById('search-input').value;
+  const hasPriceWord = priceKeywords.some(kw => val.includes(kw));
+  const hasNeedWord = needKeywords.some(kw => val.includes(kw));
+  if (hasNeedWord && !hasPriceWord) {
+    switchSearchMode('need', null);
+  } else if (hasPriceWord) {
+    switchSearchMode('price', null);
+  } else {
+    showToast('搜索中…');
+  }
+}
+
+function switchSearchMode(mode, tabEl) {
+  currentSearchMode = mode;
+  const dataPanel = document.getElementById('search-data-panel');
+  const pricePanel = document.getElementById('search-price-panel');
+  const needPanel = document.getElementById('search-need-panel');
+  const priceBanner = document.getElementById('price-intent-banner');
+  const needBanner = document.getElementById('need-intent-banner');
+  const tabsRow = document.getElementById('search-type-tabs');
+  const priceModeBar = document.getElementById('price-mode-bar');
+  const needModeBar = document.getElementById('need-mode-bar');
+
+  // Hide all panels and banners first
+  [dataPanel, pricePanel, needPanel].forEach(p => p && (p.style.display = 'none'));
+  [priceBanner, needBanner].forEach(b => b && (b.style.display = 'none'));
+  [priceModeBar, needModeBar].forEach(b => b && (b.style.display = 'none'));
+
+  if (mode === 'price') {
+    if (pricePanel) pricePanel.style.display = 'block';
+    if (tabsRow) tabsRow.style.display = 'none';
+    if (priceModeBar) priceModeBar.style.display = 'flex';
+  } else if (mode === 'need') {
+    if (needPanel) needPanel.style.display = 'block';
+    if (tabsRow) tabsRow.style.display = 'none';
+    if (needModeBar) needModeBar.style.display = 'flex';
+    // Update need query label
+    const val = document.getElementById('search-input') ? document.getElementById('search-input').value : '';
+    const matched = needQueryMap.find(m => m.kws.some(k => val.includes(k)));
+    const label = document.getElementById('need-query-label');
+    const modeLabel = document.getElementById('need-mode-label');
+    const text = matched ? matched.label : '业务需求分析';
+    if (label) label.textContent = text;
+    if (modeLabel) modeLabel.textContent = '· ' + text;
+  } else {
+    if (dataPanel) dataPanel.style.display = 'block';
+    if (tabsRow) tabsRow.style.display = 'flex';
+    if (tabEl) {
+      document.querySelectorAll('.search-type-tab').forEach(t => t.classList.remove('active'));
+      tabEl.classList.add('active');
+    }
+  }
+}
+
+function setSearchTab(el) {
+  document.querySelectorAll('.search-type-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function unlockPriceSources() {
+  document.getElementById('price-source-locked').style.display = 'none';
+  document.getElementById('price-source-unlocked').style.display = 'flex';
+  showToast('🎉 已解锁！全部最低价来源已开放');
+}
+
+// ===== Insight tabs =====
+function switchInsightTab(idx) {
+  document.querySelectorAll('#insight-tabs .insight-tab').forEach((t, i) => {
+    t.classList.toggle('active', i === idx);
+  });
+  for (let i = 0; i < 5; i++) {
+    const panel = document.getElementById('insight-panel-' + i);
+    if (panel) panel.style.display = i === idx ? 'block' : 'none';
+  }
+  const scroll = document.getElementById('insight-scroll');
+  if (scroll) scroll.scrollTop = 0;
+}
+
+// ===== Interview Mode =====
+// mode: 'sell' = 向企业推荐数据, 'collect' = 从企业采集数据
+let interviewMode = 'sell';
+function openInterviewMode(mode) {
+  interviewMode = mode;
+  // Update interview page header badge
+  const badge = document.getElementById('iv-mode-badge');
+  if (badge) {
+    if (mode === 'sell') {
+      badge.textContent = '📊 推荐数据方案';
+      badge.style.background = '#eff6ff';
+      badge.style.color = '#2563eb';
+    } else {
+      badge.textContent = '📦 采集数据资产';
+      badge.style.background = '#f0fdf4';
+      badge.style.color = '#16a34a';
+    }
+  }
+  // Update tab button styles
+  const tabSell = document.getElementById('iv-tab-sell');
+  const tabCollect = document.getElementById('iv-tab-collect');
+  if (tabSell) {
+    tabSell.style.background = mode === 'sell' ? '#2563eb' : '#f1f5f9';
+    tabSell.style.color = mode === 'sell' ? '#fff' : '#64748b';
+  }
+  if (tabCollect) {
+    tabCollect.style.background = mode === 'collect' ? '#16a34a' : '#f1f5f9';
+    tabCollect.style.color = mode === 'collect' ? '#fff' : '#64748b';
+  }
+  // Update step list visibility
+  const sellSteps = document.getElementById('iv-sell-steps');
+  const collectSteps = document.getElementById('iv-collect-steps');
+  const aiTip = document.getElementById('iv-ai-tip');
+  if (sellSteps) sellSteps.style.display = mode === 'sell' ? 'block' : 'none';
+  if (collectSteps) collectSteps.style.display = mode === 'collect' ? 'block' : 'none';
+  if (aiTip) {
+    if (mode === 'sell') {
+      aiTip.innerHTML = '<div style="font-size:12px;font-weight:700;color:#1d4ed8;margin-bottom:6px">✨ AI 数据采集建议</div><div style="font-size:11px;color:#3b82f6;line-height:1.6">根据已采集信息，建议重点补录：<strong>吨钢成本、物流成本占比、数据预算</strong>，这3个字段对后续方案推荐影响最大。</div>';
+      aiTip.style.background = 'linear-gradient(135deg,#eff6ff,#f0f9ff)';
+      aiTip.style.borderColor = '#bfdbfe';
+    } else {
+      aiTip.innerHTML = '<div style="font-size:12px;font-weight:700;color:#15803d;margin-bottom:6px">📦 AI 数据资产评估建议</div><div style="font-size:11px;color:#16a34a;line-height:1.6">建议重点调查：<strong>出厂价格授权意愿、数据更新频率、历史数据深度</strong>，这3个字段决定数据资产引入价値。</div>';
+      aiTip.style.background = 'linear-gradient(135deg,#f0fdf4,#ecfdf5)';
+      aiTip.style.borderColor = '#86efac';
+    }
+  }
+  showPage('interview');
+}
+
+// ===== Filter chips =====
+function setFilter(el) {
+  el.classList.toggle('active');
+}
+
+// ===== Role switch =====
+function switchRole(role) {
+  document.getElementById('topics-mfg-panel').style.display = role === 'mfg' ? 'block' : 'none';
+  document.getElementById('topics-svc-panel').style.display = role === 'svc' ? 'block' : 'none';
+  document.getElementById('role-mfg').classList.toggle('active', role === 'mfg');
+  document.getElementById('role-svc').classList.toggle('active', role === 'svc');
+}
+
+// ===== Toggle =====
+function toggleSwitch(el) {
+  el.classList.toggle('on');
+  showToast(el.classList.contains('on') ? '订阅已开启' : '订阅已暂停');
+}
+
+// ===== Interview Step Data =====
+const STEPS = [
+  {
+    id: 1, title: '企业基础信息确认',
+    aiQuestions: [
+      '贵司主营产品类型是哪些？热轧、冷轧、镇锌板各占多少比例？',
+      '贵司员工规模大概多少？采购部门组织架构是怎样的？',
+      '数据采购的决策人是谁？需要哪些部门审批？'
+    ],
+    fields: [
+      { name: '主营产品类型', value: '热轧板、冷轧板、镇锌板、电工钓', status: 'filled' },
+      { name: '员工规模', value: '约22万人', status: 'filled' },
+      { name: '采购部门负责人', value: '王经理（采购部）', status: 'filled' },
+      { name: '组织架构层级', value: '集团总部 → 事业部 → 工厂', status: 'filled' },
+      { name: '主要下游客户', value: '汽车、建筑、家电、能源', status: 'filled' },
+    ]
+  },
+  {
+    id: 2, title: '原料采购与供应链',
+    aiQuestions: [
+      '贵司采购铁矿石主要来自哪些国家和港口？进口矿和国内瞿各占多少？',
+      '采购价格是如何确定的？是否有内部定价模型或外部指标参考？',
+      '主要供应商集中度如何？是否有供应商备选机制？'
+    ],
+    fields: [
+      { name: '主要原料品类', value: '铁矿石、焦煎、废钔、石灰石', status: 'filled' },
+      { name: '主要供应商', value: '淡水谷、必和山、安平等大型瞿业', status: 'filled' },
+      { name: '采购价格基准', value: '待补录', status: 'missing' },
+      { name: '年采购规模', value: '约2,000亿元/年', status: 'filled' },
+      { name: '供应商集中度', value: '待补录', status: 'missing' },
+    ]
+  },
+  {
+    id: 3, title: '生产与产能情况',
+    aiQuestions: [
+      '贵司年产能大概多少？目前实际开工率大概在什么水平？',
+      '吨钢成本大概是多少元/吨？原料成本占总成本比例如何？',
+      '近期是否有技改扩产计划？新产能预计何时投产？'
+    ],
+    fields: [
+      { name: '年产能', value: '约1.3亿吨', status: 'filled' },
+      { name: '当前开工率', value: '约85%', status: 'filled' },
+      { name: '吨钢成本', value: '待补录', status: 'missing' },
+      { name: '产品结构', value: '热轧40%、冷轧30%、镇锌20%、其他10%', status: 'filled' },
+      { name: '技改扩产计划', value: '湛江基地新增冷轧产线', status: 'filled' },
+    ]
+  },
+  {
+    id: 4, title: '物流与仓储',
+    aiQuestions: [
+      '贵司钔材成品主要通过哪些方式运输？公路/铁路/水路各占比多少？',
+      '当前物流成本占产品出厂价的比例大概是多少？是否有降本压力？',
+      '贵司是否有自建仓储？成品库存周转天数大概是多少？'
+    ],
+    fields: [
+      { name: '主要运输方式', value: '公路（60%）、铁路（30%）、水路（10%）', status: 'filled' },
+      { name: '物流合作商', value: '中远海运、德邦物流、自有车队', status: 'filled' },
+      { name: '物流成本占比', value: '待补录', status: 'missing' },
+      { name: '库存周转天数', value: '待补录', status: 'missing' },
+      { name: '自建仓储情况', value: '待补录', status: 'missing' },
+    ]
+  },
+  {
+    id: 5, title: '数据需求与痛点',
+    aiQuestions: [
+      '贵司目前在原料价格判断方面主要依赖哪些信息来源？是否有数据盲区？',
+      '在供应商管理上，是否遇到过供应商资质造假、延迟交货等问题？',
+      '贵公司现在用什么工具或数据来支撑采购决策？ ERP、Wind还是内部系统？'
+    ],
+    fields: [
+      { name: '最大数据痛点', value: '待补录', status: 'missing' },
+      { name: '现有数据工具', value: '待补录', status: 'missing' },
+      { name: '关注的数据类型', value: '待补录', status: 'missing' },
+      { name: '决策依赖的关键指标', value: '待补录', status: 'missing' },
+    ]
+  },
+  {
+    id: 6, title: '预算与采购意愿',
+    aiQuestions: [
+      '贵公司年度数据采购预算大概在什么量级？是否已有预算计划？',
+      '数据采购需要哪些部门审批？决策周期大概多长？',
+      '贵公司是否有在用的第三方数据平台？年费用大概多少？'
+    ],
+    fields: [
+      { name: '数据采购年预算', value: '待补录', status: 'missing' },
+      { name: '决策流程与审批人', value: '待补录', status: 'missing' },
+      { name: '现有第三方数据服务', value: '待补录', status: 'missing' },
+      { name: '采购意愿强度', value: '待补录', status: 'missing' },
+    ]
+  },
+  {
+    id: 7, title: '跟进事项沉淀',
+    aiQuestions: [
+      '本次访谈中哪些信息还没有确认？需要下次跟进补录？',
+      '客户对哪些数据产品表现出明确兴趣？是否需要发送方案资料？',
+      '下一步跟进计划是什么？预计什么时间再次拜访？'
+    ],
+    fields: [
+      { name: '待补录信息清单', value: '待补录', status: 'missing' },
+      { name: '客户兴趣产品', value: '待补录', status: 'missing' },
+      { name: '下次拜访时间', value: '待补录', status: 'missing' },
+      { name: '商机评级', value: '待补录', status: 'missing' },
+    ]
+  }
+];
+
+let currentStepId = 4;
+
+function openStepSheet(stepId) {
+  currentStepId = stepId;
+  const step = STEPS[stepId - 1];
+  const missingCount = step.fields.filter(f => f.status === 'missing').length;
+  const filledCount = step.fields.filter(f => f.status === 'filled').length;
+
+  document.getElementById('iv-sheet-title').textContent = '步骤 ' + stepId + '：' + step.title;
+  const badge = document.getElementById('iv-sheet-badge');
+  if (missingCount > 0) {
+    badge.textContent = missingCount + '个待录';
+    badge.style.background = '#fef2f2'; badge.style.color = '#dc2626';
+  } else {
+    badge.textContent = '已完成';
+    badge.style.background = '#f0fdf4'; badge.style.color = '#16a34a';
+  }
+
+  let html = '';
+  // AI questions
+  html += '<div style="background:linear-gradient(135deg,#eff6ff,#f0f9ff);border:1px solid #bfdbfe;border-radius:12px;padding:12px 14px;margin-bottom:16px">';
+  html += '<div style="font-size:13px;font-weight:700;color:#1d4ed8;margin-bottom:8px">✨ AI 推荐访谈问题</div>';
+  html += '<div style="display:flex;flex-direction:column;gap:7px">';
+  step.aiQuestions.forEach((q, i) => {
+    html += '<div style="font-size:12px;color:#374151;padding:8px 10px;background:#fff;border-radius:8px;cursor:pointer;line-height:1.5" onclick="showToast(\'问题已复制\')">'
+      + (i+1) + '. ' + q + '</div>';
+  });
+  html += '</div></div>';
+
+  // Fields
+  html += '<div style="font-size:13px;font-weight:700;color:#1e293b;margin-bottom:10px">📌 数据采集字段</div>';
+  step.fields.forEach((f, idx) => {
+    const isFilled = f.status === 'filled';
+    const borderColor = isFilled ? '#86efac' : '#fca5a5';
+    const bg = isFilled ? '#f0fdf4' : '#fef2f2';
+    const valColor = isFilled ? '#16a34a' : '#94a3b8';
+    const badgeHtml = isFilled
+      ? '<span style="font-size:10px;background:#dcfce7;color:#16a34a;padding:2px 7px;border-radius:5px;font-weight:600;flex-shrink:0">已填</span>'
+      : '<span style="font-size:10px;background:#fef2f2;color:#dc2626;padding:2px 7px;border-radius:5px;font-weight:600;flex-shrink:0">待录</span>';
+    html += '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:10px;border:1px solid ' + borderColor + ';background:' + bg + ';margin-bottom:8px;gap:8px">';
+    html += '<div style="flex:1">';
+    html += '<div style="font-size:12px;font-weight:600;color:#374151">' + f.name + '</div>';
+    if (isFilled) {
+      html += '<div style="font-size:11px;color:' + valColor + ';margin-top:2px">' + f.value + '</div>';
+    } else {
+      html += '<input type="text" placeholder="点击输入采集内容…" style="width:100%;font-size:11px;border:none;background:transparent;color:#64748b;margin-top:3px;outline:none" id="field-input-' + idx + '" onchange="markFieldFilled(' + (stepId-1) + ',' + idx + ',this.value)">';
+    }
+    html += '</div>' + badgeHtml + '</div>';
+  });
+
+  // Notes
+  html += '<div style="margin-top:6px">';
+  html += '<div style="font-size:12px;font-weight:600;color:#374151;margin-bottom:6px">📝 补充备注（客户原话、现场记录）</div>';
+  html += '<textarea style="width:100%;height:72px;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;font-size:12px;color:#374151;resize:none;outline:none;font-family:inherit" placeholder="在此记录访谈中的补充信息、客户原话…"></textarea>';
+  html += '</div>';
+
+  // Buttons
+  html += '<div style="display:flex;gap:10px;margin-top:12px;padding-bottom:10px">';
+  html += '<button class="btn btn-primary btn-full" onclick="completeInterviewStep(' + stepId + ')">完成此步骤</button>';
+  html += '<button class="btn btn-ghost" onclick="closeSheet(\'sheet-interview\')">  暂存  </button>';
+  html += '</div>';
+
+  document.getElementById('iv-sheet-body').innerHTML = html;
+  document.getElementById('sheet-interview').classList.add('open');
+}
+
+function markFieldFilled(stepIdx, fieldIdx, val) {
+  if (val.trim()) {
+    STEPS[stepIdx].fields[fieldIdx].status = 'filled';
+    STEPS[stepIdx].fields[fieldIdx].value = val.trim();
+  }
+}
+
+// ===== Sheets =====
+function openInterviewSheet() { openStepSheet(4); }
+function openSummarySheet() { document.getElementById('sheet-summary').classList.add('open'); }
+function openSubscribeSheet() { document.getElementById('sheet-subscribe').classList.add('open'); }
+function closeSheet(id) { document.getElementById(id).classList.remove('open'); }
+
+// ===== Collect Sheet (Data Asset Collection Mode) =====
+const COLLECT_STEPS = {
+  A: {
+    title: '数据资产盘点',
+    aiQuestions: [
+      '贵司目前内部有哪些数据系统或数据库？主要记录哪些类型的数据？',
+      '出厂价格、库存量、产能数据是否有系统化归档？历史数据最早可追溯到哪一年？',
+      '每天生成的数据量大概是多少？数据格式是结构化表格还是非结构化文本？'
+    ],
+    fields: [
+      { name: '数据类型清单', status: 'empty', value: '' },
+      { name: '历史数据深度', status: 'empty', value: '' },
+      { name: '数据规模估算(条/天)', status: 'empty', value: '' },
+      { name: '数据存储方式', status: 'empty', value: '' }
+    ]
+  },
+  B: {
+    title: '价格与授权意愿',
+    aiQuestions: [
+      '贵司是否有考虑过将内部数据对外开放授权？目前有没有类似合作的先例？',
+      '如果合作，贵司偏向哪种模式：一次性买断、按年订阅，还是按查询次数收费？',
+      '贵司对数据合作的预期收益大概是什么量级？内部审批需要经过哪些环节？'
+    ],
+    fields: [
+      { name: '对外授权意愿强度', status: 'empty', value: '' },
+      { name: '偏好合作模式', status: 'empty', value: '' },
+      { name: '预期收益量级(年)', status: 'empty', value: '' },
+      { name: '内部审批流程', status: 'empty', value: '' }
+    ]
+  },
+  C: {
+    title: '数据质量与更新机制',
+    aiQuestions: [
+      '贵司出厂价格数据是如何采集的？是系统自动录入还是人工填报？',
+      '数据更新频率是实时、日更还是周更？有没有过历数据缺失或异常的情况？',
+      '如果合作，贵司偏向通过哪种方式传输数据？API接口、文件上传还是其他？'
+    ],
+    fields: [
+      { name: '数据采集方式', status: 'empty', value: '' },
+      { name: '更新频率', status: 'empty', value: '' },
+      { name: '数据准确性评估', status: 'empty', value: '' },
+      { name: '传输方式偏好', status: 'empty', value: '' }
+    ]
+  },
+  D: {
+    title: '可信空间上架意愿',
+    aiQuestions: [
+      '贵司是否了解数据可信空间？在不泄露原始数据的前提下将数据上架，贵司是否感兴趣？',
+      '贵司对数据隐私和安全有哪些具体要求？哪些字段是绝对不能对外开放的？',
+      '内部审批上架需要经过哪些部门审批？大概需要多长时间？'
+    ],
+    fields: [
+      { name: '可信空间上架意愿', status: 'empty', value: '' },
+      { name: '隐私保护要求', status: 'empty', value: '' },
+      { name: '内部审批预期周期', status: 'empty', value: '' }
+    ]
+  },
+  E: {
+    title: '跟进与洽谈计划',
+    aiQuestions: [
+      '贵司内部谁是这个项目的关键决策人？我们后续应该跟谁对接？',
+      '贵司希望什么时间节点可以完成初步洽谈？是否可以安排下一次深入交流？',
+      '贵司是否有其他数据合作方在洽谈中？我们的平台有哪些差异化优势？'
+    ],
+    fields: [
+      { name: '关键决策人', status: 'empty', value: '' },
+      { name: '下次拜访时间', status: 'empty', value: '' },
+      { name: '预期合作时间线', status: 'empty', value: '' }
+    ]
+  }
+};
+
+let currentCollectStep = 'A';
+function openCollectSheet(stepKey) {
+  currentCollectStep = stepKey;
+  const step = COLLECT_STEPS[stepKey];
+  if (!step) return;
+
+  const sheetTitle = document.getElementById('iv-sheet-title');
+  if (sheetTitle) sheetTitle.textContent = '步骤 ' + stepKey + '：' + step.title;
+
+  let html = '';
+  // AI questions
+  html += '<div style="background:linear-gradient(135deg,#f0fdf4,#ecfdf5);border:1px solid #86efac;border-radius:12px;padding:12px 14px;margin-bottom:16px">';
+  html += '<div style="font-size:13px;font-weight:700;color:#15803d;margin-bottom:8px">📦 AI 推荐调查问题</div>';
+  html += '<div style="display:flex;flex-direction:column;gap:7px">';
+  step.aiQuestions.forEach((q, i) => {
+    html += '<div style="font-size:12px;color:#374151;padding:8px 10px;background:#fff;border-radius:8px;cursor:pointer;line-height:1.5" onclick="showToast(\'问题已复制\')">' + (i+1) + '. ' + q + '</div>';
+  });
+  html += '</div></div>';
+
+  // Fields
+  html += '<div style="font-size:13px;font-weight:700;color:#1e293b;margin-bottom:10px">📌 数据资产调查字段</div>';
+  step.fields.forEach((f, idx) => {
+    html += '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:10px;border:1px solid #fca5a5;background:#fef2f2;margin-bottom:8px;gap:8px">';
+    html += '<div style="flex:1">';
+    html += '<div style="font-size:12px;font-weight:600;color:#374151">' + f.name + '</div>';
+    html += '<input type="text" placeholder="点击输入调查结果…" style="width:100%;font-size:11px;border:none;background:transparent;color:#64748b;margin-top:3px;outline:none" id="collect-field-' + stepKey + '-' + idx + '">';
+    html += '</div><span style="font-size:10px;background:#fef2f2;color:#dc2626;padding:2px 7px;border-radius:5px;font-weight:600;flex-shrink:0">待录</span></div>';
+  });
+
+  // Notes
+  html += '<div style="margin-top:6px">';
+  html += '<div style="font-size:12px;font-weight:600;color:#374151;margin-bottom:6px">📝 补充备注（客户原话、现场记录）</div>';
+  html += '<textarea style="width:100%;height:72px;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;font-size:12px;color:#374151;resize:none;outline:none;font-family:inherit" placeholder="在此记录调查中的补充信息、客户原话…"></textarea>';
+  html += '</div>';
+
+  // Buttons
+  html += '<div style="display:flex;gap:10px;margin-top:12px;padding-bottom:10px">';
+  html += '<button class="btn btn-sm" style="flex:1;background:#16a34a;color:#fff;border:none;border-radius:8px;padding:10px;font-size:13px;font-weight:600;cursor:pointer" onclick="completeCollectStep(\'' + stepKey + '\')">完成此步骤</button>';
+  html += '<button class="btn btn-ghost" onclick="closeSheet(\'sheet-interview\')">  暂存  </button>';
+  html += '</div>';
+
+  document.getElementById('iv-sheet-body').innerHTML = html;
+  document.getElementById('sheet-interview').classList.add('open');
+}
+
+function completeCollectStep(stepKey) {
+  closeSheet('sheet-interview');
+  const stepKeys = ['A','B','C','D','E'];
+  const idx = stepKeys.indexOf(stepKey);
+  // Mark current done
+  const stepEls = document.querySelectorAll('#iv-collect-steps .step-item');
+  if (stepEls[idx]) {
+    stepEls[idx].classList.remove('current');
+    stepEls[idx].classList.add('done');
+    const num = stepEls[idx].querySelector('.step-num');
+    if (num) { num.classList.remove('current'); num.classList.add('done'); num.textContent = '✓'; }
+  }
+  if (stepEls[idx+1]) {
+    stepEls[idx+1].classList.add('current');
+    const nextNum = stepEls[idx+1].querySelector('.step-num');
+    if (nextNum) nextNum.classList.add('current');
+  }
+  showToast('步骤 ' + stepKey + ' 已完成！');
+}
+
+function openTopicSheet(title, desc, count, freq) {
+  document.getElementById('topic-sheet-title').textContent = title;
+  document.getElementById('topic-sheet-body').textContent = desc;
+  document.getElementById('topic-sheet-meta').innerHTML =
+    '<span class="badge badge-gray">' + count + '</span>' +
+    '<span class="badge badge-gray">更新：' + freq + '</span>';
+  document.getElementById('sheet-topic').classList.add('open');
+}
+
+function completeInterviewStep(stepId) {
+  const sid = stepId || currentStepId;
+  closeSheet('sheet-interview');
+  // Mark step done in data
+  const stepEl = document.getElementById('iv-step-' + sid);
+  if (stepEl) {
+    stepEl.classList.remove('current');
+    stepEl.classList.add('done');
+    const num = stepEl.querySelector('.step-num');
+    if (num) { num.classList.remove('current'); num.classList.add('done'); num.textContent = '✓'; }
+    // activate next step
+    const nextEl = document.getElementById('iv-step-' + (sid + 1));
+    if (nextEl) {
+      nextEl.classList.add('current');
+      const nextNum = nextEl.querySelector('.step-num');
+      if (nextNum) { nextNum.classList.add('current'); }
+    }
+  }
+  // update progress bar
+  const doneSteps = document.querySelectorAll('#iv-step-list .step-item.done').length;
+  const pct = Math.round(doneSteps / 7 * 100);
+  const bar = document.getElementById('iv-progress-bar');
+  if (bar) bar.style.width = pct + '%';
+  const lbl = document.getElementById('iv-progress-label');
+  if (lbl) lbl.textContent = doneSteps + ' / 7 步骤完成';
+  showToast('步骤 ' + sid + ' 已完成！');
+}
+
+function updateSubForm(sel) {
+  document.getElementById('sub-company-fields').style.display = sel.value === 'company' ? 'block' : 'none';
+  document.getElementById('sub-project-fields').style.display = sel.value === 'project' ? 'block' : 'none';
+  document.getElementById('sub-price-fields').style.display = sel.value === 'price' ? 'block' : 'none';
+}
+
+// ===== Quick Capture =====
+let qcRecords = [
+  { product: '螺纹钢现货', spec: 'HRB400 Φ16mm', unit: '元/吨', price: '3820', priceType: '成交价', validity: '本周', supplier: '华钢贸易', location: '上海宝山', channel: '现场谈话', note: '含运费到厂', time: '10:32' },
+  { product: '热轧板卷', spec: 'Q235B 3.0mm', unit: '元/吨', price: '4150', priceType: '市场报价', validity: '当天', supplier: '宝钢股份', location: '华东市场', channel: '客户提供', note: '批量可议价', time: '09:15' },
+  { product: '铁矿石', spec: '62%Fe 澳矿', unit: '元/吨', price: '780', priceType: '出厂价', validity: '本月', supplier: '力拓集团', location: '青岛港', channel: '电话调研', note: '', time: '昨天 16:40' }
+];
+
+// ===== Compare Mode =====
+const compareData = {
+  1: { name: '螺纹钢现货价格日报', type: '数据集', source: '钓联外采', coverage: '全国主要城市', freq: '日更新', period: '2019年至今', price: '面议', tradable: true, trusted: false, tags: ['价格类','实时性高'] },
+  2: { name: '华东钓材库存周报', type: '数据集', source: '钓联外采', coverage: '华东五省一市', freq: '周更新', period: '2020年至今', price: '面议', tradable: true, trusted: false, tags: ['库存类','区域覆盖'] },
+  3: { name: '钓铁供需景气指数月报', type: '专题包', source: '内部资产', coverage: '全国钓铁行业', freq: '月更新', period: '2018年至今', price: '面议', tradable: true, trusted: false, tags: ['宏观类','综合指数'] },
+  4: { name: '可信空间：螺纹钢交易流水', type: '数据集', source: '可信空间', coverage: '华钓交易数据', freq: '实时', period: '2022年至今', price: '面议', tradable: false, trusted: true, tags: ['交易类','可信空间'] }
+};
+
+let compareModeOn = false;
+
+function toggleCompareMode() {
+  compareModeOn = !compareModeOn;
+  const btn = document.getElementById('compare-mode-btn');
+  const rows = document.querySelectorAll('.compare-check-row');
+  const bar = document.getElementById('compare-bar');
+  if (compareModeOn) {
+    btn.textContent = '✕ 退出对比';
+    btn.style.background = '#fee2e2';
+    btn.style.color = '#dc2626';
+    btn.style.borderColor = '#fca5a5';
+    rows.forEach(r => r.style.display = 'block');
+    bar.style.display = 'flex';
+  } else {
+    btn.textContent = '⊕ 对比选择';
+    btn.style.background = '#f1f5f9';
+    btn.style.color = '#475569';
+    btn.style.borderColor = '#e2e8f0';
+    rows.forEach(r => r.style.display = 'none');
+    bar.style.display = 'none';
+    clearCompare();
+  }
+}
+
+function updateCompareBar() {
+  const checked = [1,2,3,4].filter(i => {
+    const cb = document.getElementById('cmp-' + i);
+    return cb && cb.checked;
+  });
+  const badge = document.getElementById('compare-count-badge');
+  const goBtn = document.getElementById('compare-go-btn');
+  const chips = document.getElementById('compare-chips');
+  badge.textContent = checked.length + '/3';
+  // Disable 4th if 3 already checked
+  [1,2,3,4].forEach(i => {
+    const cb = document.getElementById('cmp-' + i);
+    if (cb && !cb.checked) cb.disabled = checked.length >= 3;
+  });
+  if (checked.length >= 2) {
+    goBtn.disabled = false;
+    goBtn.style.opacity = '1';
+  } else {
+    goBtn.disabled = true;
+    goBtn.style.opacity = '0.4';
+  }
+  chips.innerHTML = checked.map(i =>
+    `<span style="background:#334155;color:#e2e8f0;font-size:11px;border-radius:6px;padding:3px 8px;display:flex;align-items:center;gap:4px">${compareData[i].name} <span onclick="uncheckCompare(${i})" style="cursor:pointer;color:#94a3b8">×</span></span>`
+  ).join('');
+}
+
+function uncheckCompare(i) {
+  const cb = document.getElementById('cmp-' + i);
+  if (cb) { cb.checked = false; updateCompareBar(); }
+}
+
+function clearCompare() {
+  [1,2,3,4].forEach(i => {
+    const cb = document.getElementById('cmp-' + i);
+    if (cb) { cb.checked = false; cb.disabled = false; }
+  });
+  updateCompareBar();
+}
+
+function openCompareSheet() {
+  const checked = [1,2,3,4].filter(i => {
+    const cb = document.getElementById('cmp-' + i);
+    return cb && cb.checked;
+  });
+  const items = checked.map(i => compareData[i]);
+  const attrs = [
+    { label: '数据类型', key: 'type' },
+    { label: '数据来源', key: 'source' },
+    { label: '覆盖范围', key: 'coverage' },
+    { label: '更新频率', key: 'freq' },
+    { label: '时间跨度', key: 'period' },
+    { label: '参考价格', key: 'price' },
+    { label: '可交易', key: 'tradable', render: v => v ? '<span style="color:#16a34a;font-weight:700">✓ 是</span>' : '<span style="color:#dc2626">✕ 否</span>' },
+    { label: '可信空间', key: 'trusted', render: v => v ? '<span style="color:#7c3aed;font-weight:700">✓ 支持</span>' : '<span style="color:#94a3b8">—</span>' },
+    { label: '标签', key: 'tags', render: v => v.map(t => `<span style="background:#eff6ff;color:#3b82f6;font-size:10px;border-radius:4px;padding:2px 6px">${t}</span>`).join(' ') }
+  ];
+  const colW = Math.floor(100 / (items.length + 1));
+  let html = `<table style="width:100%;border-collapse:collapse;font-size:12px">`;
+  // Header row
+  html += `<tr><td style="padding:8px 6px;color:#94a3b8;font-size:11px;border-bottom:2px solid #e2e8f0;width:${colW}%">属性</td>`;
+  items.forEach((item, idx) => {
+    const colors = ['#eff6ff','#f0fdf4','#fff7ed'];
+    html += `<td style="padding:8px 6px;font-weight:700;color:#1e293b;border-bottom:2px solid #e2e8f0;background:${colors[idx]};border-radius:6px 6px 0 0;text-align:center">${item.name}</td>`;
+  });
+  html += '</tr>';
+  // Attribute rows
+  attrs.forEach((attr, ri) => {
+    const bg = ri % 2 === 0 ? '#fff' : '#f8fafc';
+    html += `<tr style="background:${bg}"><td style="padding:8px 6px;color:#64748b;font-size:11px;border-bottom:1px solid #f1f5f9">${attr.label}</td>`;
+    items.forEach((item, idx) => {
+      const colors = ['#eff6ff','#f0fdf4','#fff7ed'];
+      const val = attr.render ? attr.render(item[attr.key]) : (item[attr.key] || '—');
+      html += `<td style="padding:8px 6px;text-align:center;border-bottom:1px solid #f1f5f9;background:${bg}">${val}</td>`;
+    });
+    html += '</tr>';
+  });
+  // AI recommendation row
+  html += `<tr style="background:#f0fdf4"><td colspan="${items.length+1}" style="padding:10px 8px">`;
+  html += `<div style="font-size:11px;font-weight:700;color:#16a34a;margin-bottom:4px">✨ AI 采购建议</div>`;
+  if (items.length === 2) {
+    html += `<div style="font-size:12px;color:#374151">两个数据集互补，建议同时采购：<strong>${items[0].name}</strong>提供实时价格基准，<strong>${items[1].name}</strong>提供库存趋势分析，组合使用可显著提升采购决策准确性。</div>`;
+  } else {
+    html += `<div style="font-size:12px;color:#374151">已选 ${items.length} 个数据集形成完整采购组合，覆盖价格、库存、宏观多维度，建议按组合采购以获得最佳性价比。</div>`;
+  }
+  html += '</td></tr>';
+  html += '</table>';
+  document.getElementById('compare-table-wrap').innerHTML = html;
+  document.getElementById('sheet-compare').classList.add('open');
+}
+
+// ===== Auto Locate =====
+function autoLocate() {
+  const btn = document.getElementById('qc-locate-btn');
+  const icon = document.getElementById('qc-locate-icon');
+  const input = document.getElementById('qc-location');
+  if (!btn || !input) return;
+
+  // Show loading state
+  btn.style.background = '#fef3c7';
+  btn.disabled = true;
+  icon.innerHTML = '<circle cx="12" cy="12" r="8" stroke="#d97706" stroke-width="2" stroke-dasharray="5 3"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="1s" repeatCount="indefinite"/></circle><circle cx="12" cy="12" r="3" fill="#d97706"/>';
+
+  if (!navigator.geolocation) {
+    showToast('浏览器不支持定位');
+    resetLocateBtn();
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    function(pos) {
+      // Simulate reverse geocoding with realistic mock addresses based on coords
+      const mockAddresses = [
+        '上海市宝山区某钓材市场',
+        '北京市丰台区某工业园区',
+        '广州市天河区某材料市场',
+        '武汉市汉阳区某钓材交易中心',
+        '成都市青羊区某工业基地',
+        '天津市滨海新区某港口工业区',
+        '苏州工业园区某钓材仓库'
+      ];
+      const addr = mockAddresses[Math.floor(Math.random() * mockAddresses.length)];
+      input.value = addr;
+      btn.style.background = '#dcfce7';
+      icon.innerHTML = '<path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" fill="#16a34a"/>';
+      showToast('✅ 地点已自动识别');
+      setTimeout(resetLocateBtn, 2000);
+      btn.disabled = false;
+    },
+    function(err) {
+      // Fallback: fill with a plausible location
+      input.value = '当前位置（获取失败）';
+      showToast('定位失败，请手动输入地点');
+      resetLocateBtn();
+    },
+    { timeout: 8000, maximumAge: 60000 }
+  );
+}
+
+function resetLocateBtn() {
+  const btn = document.getElementById('qc-locate-btn');
+  const icon = document.getElementById('qc-locate-icon');
+  if (btn) { btn.style.background = '#eff6ff'; btn.disabled = false; }
+  if (icon) icon.innerHTML = '<circle cx="12" cy="12" r="3.5" stroke="#2563eb" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="#2563eb" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="8" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="3 2"/>';
+}
+
+function openQuickCapture() {
+  // Reset form
+  ['qc-product','qc-spec','qc-price','qc-supplier','qc-location','qc-note'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  const badge = document.getElementById('qc-save-badge');
+  if (badge) { badge.textContent = '待填写'; badge.style.background = '#fef3c7'; badge.style.color = '#d97706'; }
+  closeSheet('sheet-qc-history');
+  document.getElementById('sheet-quick-capture').classList.add('open');
+}
+
+function updateQCSaveBadge() {
+  const price = document.getElementById('qc-price').value;
+  const badge = document.getElementById('qc-save-badge');
+  if (!badge) return;
+  if (price && parseFloat(price) > 0) {
+    badge.textContent = '✓ 可保存';
+    badge.style.background = '#dcfce7';
+    badge.style.color = '#16a34a';
+  } else {
+    badge.textContent = '待填写';
+    badge.style.background = '#fef3c7';
+    badge.style.color = '#d97706';
+  }
+}
+
+function saveQuickCapture() {
+  const product = document.getElementById('qc-product').value.trim();
+  const price = document.getElementById('qc-price').value.trim();
+  if (!product) { showToast('请填写商品名称'); return; }
+  if (!price || parseFloat(price) <= 0) { showToast('请填写有效价格'); return; }
+  const now = new Date();
+  const timeStr = now.getHours() + ':' + String(now.getMinutes()).padStart(2,'0');
+  const record = {
+    product,
+    spec: document.getElementById('qc-spec').value.trim(),
+    unit: document.getElementById('qc-unit').value,
+    price,
+    priceType: document.getElementById('qc-price-type').value,
+    validity: document.getElementById('qc-validity').value,
+    supplier: document.getElementById('qc-supplier').value.trim(),
+    location: document.getElementById('qc-location').value.trim(),
+    channel: document.getElementById('qc-channel').value,
+    note: document.getElementById('qc-note').value.trim(),
+    time: timeStr
+  };
+  qcRecords.unshift(record);
+  closeSheet('sheet-quick-capture');
+  showToast('✅ 价格已入库！共 ' + qcRecords.length + ' 条记录');
+  // Show history after 1.5s
+  setTimeout(() => viewQCHistory(), 1600);
+}
+
+function viewQCHistory() {
+  let html = '';
+  if (qcRecords.length === 0) {
+    html = '<div style="text-align:center;padding:40px 20px;color:#94a3b8;font-size:13px">暂无采集记录<br>点击随手采开始记录</div>';
+  } else {
+    // Stats bar
+    html += '<div style="display:flex;gap:8px;margin-bottom:14px">';
+    html += '<div style="flex:1;background:#fff7ed;border-radius:10px;padding:10px 12px;text-align:center"><div style="font-size:18px;font-weight:800;color:#ea580c">' + qcRecords.length + '</div><div style="font-size:10px;color:#94a3b8">累计采集</div></div>';
+    html += '<div style="flex:1;background:#f0fdf4;border-radius:10px;padding:10px 12px;text-align:center"><div style="font-size:18px;font-weight:800;color:#16a34a">' + new Set(qcRecords.map(r=>r.product)).size + '</div><div style="font-size:10px;color:#94a3b8">商品种类</div></div>';
+    html += '<div style="flex:1;background:#eff6ff;border-radius:10px;padding:10px 12px;text-align:center"><div style="font-size:18px;font-weight:800;color:#2563eb">' + new Set(qcRecords.map(r=>r.supplier).filter(Boolean)).size + '</div><div style="font-size:10px;color:#94a3b8">来源企业</div></div>';
+    html += '</div>';
+    // Records
+    qcRecords.forEach((r, i) => {
+      const priceTypeColor = { '出厂价': '#2563eb', '市场报价': '#d97706', '成交价': '#16a34a', '招标价': '#7c3aed', '平台展示价': '#0891b2' }[r.priceType] || '#64748b';
+      html += '<div style="background:#fff;border:1px solid #f0f0f5;border-radius:14px;padding:14px 16px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,0.05)">';
+      html += '<div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px">';
+      html += '<div>';
+      html += '<div style="font-size:14px;font-weight:700;color:#1e293b">' + r.product + '</div>';
+      if (r.spec) html += '<div style="font-size:11px;color:#94a3b8;margin-top:1px">' + r.spec + '</div>';
+      html += '</div>';
+      html += '<div style="text-align:right">';
+      html += '<div style="font-size:20px;font-weight:900;color:#ea580c">￥' + parseFloat(r.price).toLocaleString() + '<span style="font-size:11px;font-weight:500;color:#94a3b8">/' + r.unit.replace('元/','') + '</span></div>';
+      html += '<div style="font-size:10px;color:' + priceTypeColor + ';font-weight:600">' + r.priceType + ' · ' + r.validity + '</div>';
+      html += '</div></div>';
+      html += '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px">';
+      if (r.supplier) html += '<span style="font-size:10px;background:#f1f5f9;color:#475569;padding:2px 7px;border-radius:5px">🏭 ' + r.supplier + '</span>';
+      if (r.location) html += '<span style="font-size:10px;background:#f1f5f9;color:#475569;padding:2px 7px;border-radius:5px">📍 ' + r.location + '</span>';
+      html += '<span style="font-size:10px;background:#f1f5f9;color:#475569;padding:2px 7px;border-radius:5px">📡 ' + r.channel + '</span>';
+      html += '</div>';
+      if (r.note) html += '<div style="font-size:11px;color:#64748b;background:#f8fafc;border-radius:7px;padding:6px 9px">' + r.note + '</div>';
+      html += '<div style="font-size:10px;color:#cbd5e1;margin-top:6px;text-align:right">' + r.time + '</div>';
+      html += '</div>';
+    });
+    html += '<div style="padding-bottom:10px">';
+    html += '<button class="btn btn-outline btn-full" onclick="openQuickCapture()">＋ 继续采集</button>';
+    html += '</div>';
+  }
+  document.getElementById('qc-history-body').innerHTML = html;
+  document.getElementById('sheet-qc-history').classList.add('open');
+}
+
+// ===== Toast =====
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ===== Init =====
+showPage('home');
+</script>
+</body>
+</html>
