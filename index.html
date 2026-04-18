@@ -796,7 +796,7 @@ html, body { height: 100%; background: #e8eaf0; font-family: -apple-system, Blin
             <div class="result-badges">
               <span class="badge badge-blue">数据集</span>
               <span class="badge badge-green">可交易</span>
-              <span class="badge badge-gray">钢联外采</span>
+              <span class="badge badge-gray">内部资产</span>
             </div>
             <div class="result-desc">覆盖全国主要城市螺纹钢现货价格，含华东、华北、华南区域分价，日更新，覆盖2019年至今。</div>
             <div class="result-footer">
@@ -815,11 +815,11 @@ html, body { height: 100%; background: #e8eaf0; font-family: -apple-system, Blin
                 <span>加入对比</span>
               </label>
             </div>
-            <div class="result-title">华东地区钓材库存周报</div>
+            <div class="result-title">华东地区钢材库存周报</div>
             <div class="result-badges">
               <span class="badge badge-blue">数据集</span>
               <span class="badge badge-green">可交易</span>
-              <span class="badge badge-gray">钢联外采</span>
+              <span class="badge badge-gray">内部资产</span>
             </div>
             <div class="result-desc">统计华东五省一市主要钢材品种库存量，含社会库存与厂库数据，周更新。</div>
             <div class="result-footer">
@@ -838,7 +838,7 @@ html, body { height: 100%; background: #e8eaf0; font-family: -apple-system, Blin
                 <span>加入对比</span>
               </label>
             </div>
-            <div class="result-title">钓铁行业供需景气指数月报</div>
+            <div class="result-title">钢铁行业供需景气指数月报</div>
             <div class="result-badges">
               <span class="badge badge-orange">专题包</span>
               <span class="badge badge-green">可交易</span>
@@ -861,15 +861,62 @@ html, body { height: 100%; background: #e8eaf0; font-family: -apple-system, Blin
                 <span>加入对比</span>
               </label>
             </div>
-            <div class="result-title">可信空间节点：华钓数据 — 螺纹钢交易流水</div>
+            <div class="result-title">可信空间节点：华东钢贸联合体 — 螺纹钢交易流水</div>
             <div class="result-badges">
               <span class="badge badge-blue">数据集</span>
               <span class="badge badge-orange">可信空间</span>
+              <span class="badge badge-green">脱敏开放</span>
             </div>
-            <div class="result-desc">通过可信空间节点访问，含交易量、交易价、买卖方信息（脱敏），实时更新。</div>
+            <div class="result-desc">通过可信空间节点访问，含交易量、成交价、买卖区域与买卖方标签（脱敏），实时更新。</div>
             <div class="result-footer">
               <div class="result-price">¥ 面议</div>
               <div class="result-actions">
+                <button class="btn btn-primary btn-sm" onclick="showToast('已加入采购清单')">加入清单</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="result-item" id="rcard-5">
+            <div style="display:none" class="compare-check-row" onclick="event.stopPropagation()">
+              <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#3b82f6;cursor:pointer;margin-bottom:8px">
+                <input type="checkbox" id="cmp-5" onchange="updateCompareBar()" style="width:16px;height:16px;accent-color:#3b82f6">
+                <span>加入对比</span>
+              </label>
+            </div>
+            <div class="result-title">可信空间节点：港口协同网络 — 铁矿石到港与库存流水</div>
+            <div class="result-badges">
+              <span class="badge badge-blue">数据集</span>
+              <span class="badge badge-orange">可信空间</span>
+              <span class="badge badge-green">节点授权</span>
+            </div>
+            <div class="result-desc">汇聚主要港口到港量、库存变化、装卸效率与区域流向数据，日更新，可用于上游成本与供给判断。</div>
+            <div class="result-footer">
+              <div class="result-price">¥ 面议</div>
+              <div class="result-actions">
+                <button class="btn btn-ghost btn-sm" onclick="showToast('已添加订阅')">订阅</button>
+                <button class="btn btn-primary btn-sm" onclick="showToast('已加入采购清单')">加入清单</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="result-item" id="rcard-6">
+            <div style="display:none" class="compare-check-row" onclick="event.stopPropagation()">
+              <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#3b82f6;cursor:pointer;margin-bottom:8px">
+                <input type="checkbox" id="cmp-6" onchange="updateCompareBar()" style="width:16px;height:16px;accent-color:#3b82f6">
+                <span>加入对比</span>
+              </label>
+            </div>
+            <div class="result-title">可信空间节点：制造协同平台 — 华东建材采购成交价带</div>
+            <div class="result-badges">
+              <span class="badge badge-blue">数据集</span>
+              <span class="badge badge-orange">可信空间</span>
+              <span class="badge badge-green">可申请</span>
+            </div>
+            <div class="result-desc">沉淀多家制造企业实际采购成交价区间、采购批次与交付时效表现，适合做议价和采购时机判断。</div>
+            <div class="result-footer">
+              <div class="result-price">¥ 面议</div>
+              <div class="result-actions">
+                <button class="btn btn-ghost btn-sm" onclick="showToast('已添加订阅')">订阅</button>
                 <button class="btn btn-primary btn-sm" onclick="showToast('已加入采购清单')">加入清单</button>
               </div>
             </div>
@@ -980,14 +1027,14 @@ html, body { height: 100%; background: #e8eaf0; font-family: -apple-system, Blin
                 <div style="display:flex;align-items:flex-start;gap:10px">
                   <div style="width:36px;height:36px;background:#f0fdf4;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">🏭</div>
                   <div style="flex:1">
-                    <div style="font-size:13px;font-weight:700;color:#1e293b;margin-bottom:2px">华钢贸易网</div>
-                    <div style="font-size:11px;color:#94a3b8">HRB400 Φ16mm · 上海宝山 · 出厂价</div>
+                    <div style="font-size:13px;font-weight:700;color:#1e293b;margin-bottom:2px">内部价格中心（企业授权）</div>
+                    <div style="font-size:11px;color:#94a3b8">HRB400 Φ16mm · 上海宝山 · 授权报价</div>
                     <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
                       <div style="font-size:20px;font-weight:900;color:#16a34a">￥3,650<span style="font-size:11px;font-weight:500;color:#94a3b8">/吨</span></div>
                       <span style="font-size:10px;background:#dcfce7;color:#16a34a;padding:2px 6px;border-radius:5px">已验证</span>
                     </div>
                     <div style="display:flex;gap:6px;margin-top:8px">
-                      <a href="#" onclick="showToast('正在跳转至华钢贸易网…');return false;" style="flex:1;text-align:center;background:#16a34a;color:#fff;font-size:12px;font-weight:600;padding:8px;border-radius:8px;text-decoration:none">🔗 前往采购</a>
+                      <a href="#" onclick="showToast('正在打开内部价格中心详情…');return false;" style="flex:1;text-align:center;background:#16a34a;color:#fff;font-size:12px;font-weight:600;padding:8px;border-radius:8px;text-decoration:none">🔗 查看详情</a>
                       <button style="flex:1;background:#f0fdf4;color:#16a34a;border:1px solid #86efac;font-size:12px;font-weight:600;padding:8px;border-radius:8px;cursor:pointer" onclick="showToast('已添加订阅')">+ 订阅动态</button>
                     </div>
                   </div>
@@ -998,14 +1045,14 @@ html, body { height: 100%; background: #e8eaf0; font-family: -apple-system, Blin
                 <div style="display:flex;align-items:flex-start;gap:10px">
                   <div style="width:36px;height:36px;background:#f8fafc;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">📊</div>
                   <div style="flex:1">
-                    <div style="font-size:13px;font-weight:700;color:#1e293b;margin-bottom:2px">鈢山钢铁官网</div>
-                    <div style="font-size:11px;color:#94a3b8">HRB400 Φ16mm · 华东区域 · 出厂价</div>
+                    <div style="font-size:13px;font-weight:700;color:#1e293b;margin-bottom:2px">可信空间企业报价节点</div>
+                    <div style="font-size:11px;color:#94a3b8">HRB400 Φ16mm · 华东区域 · 节点授权价</div>
                     <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
                       <div style="font-size:20px;font-weight:900;color:#ea580c">￥3,720<span style="font-size:11px;font-weight:500;color:#94a3b8">/吨</span></div>
                       <span style="font-size:10px;background:#fef3c7;color:#d97706;padding:2px 6px;border-radius:5px">次低</span>
                     </div>
                     <div style="display:flex;gap:6px;margin-top:8px">
-                      <a href="#" onclick="showToast('正在跳转至鈢山钢铁官网…');return false;" style="flex:1;text-align:center;background:#2563eb;color:#fff;font-size:12px;font-weight:600;padding:8px;border-radius:8px;text-decoration:none">🔗 前往采购</a>
+                      <a href="#" onclick="showToast('正在打开可信空间报价节点…');return false;" style="flex:1;text-align:center;background:#2563eb;color:#fff;font-size:12px;font-weight:600;padding:8px;border-radius:8px;text-decoration:none">🔗 查看节点</a>
                       <button style="flex:1;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;font-size:12px;font-weight:600;padding:8px;border-radius:8px;cursor:pointer" onclick="showToast('已添加订阅')">+ 订阅动态</button>
                     </div>
                   </div>
@@ -1016,13 +1063,13 @@ html, body { height: 100%; background: #e8eaf0; font-family: -apple-system, Blin
                 <div style="display:flex;align-items:flex-start;gap:10px">
                   <div style="width:36px;height:36px;background:#f8fafc;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">📦</div>
                   <div style="flex:1">
-                    <div style="font-size:13px;font-weight:700;color:#1e293b;margin-bottom:2px">钢联外采平台</div>
-                    <div style="font-size:11px;color:#94a3b8">HRB400 Φ16mm · 华北市场 · 市场报价</div>
+                    <div style="font-size:13px;font-weight:700;color:#1e293b;margin-bottom:2px">可信空间价格协同节点</div>
+                    <div style="font-size:11px;color:#94a3b8">HRB400 Φ16mm · 华北市场 · 节点成交价</div>
                     <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
                       <div style="font-size:20px;font-weight:900;color:#ea580c">￥3,780<span style="font-size:11px;font-weight:500;color:#94a3b8">/吨</span></div>
                     </div>
                     <div style="display:flex;gap:6px;margin-top:8px">
-                      <a href="#" onclick="showToast('正在跳转至钢联外采平台…');return false;" style="flex:1;text-align:center;background:#2563eb;color:#fff;font-size:12px;font-weight:600;padding:8px;border-radius:8px;text-decoration:none">🔗 前往采购</a>
+                      <a href="#" onclick="showToast('正在跳转至可信空间价格协同节点…');return false;" style="flex:1;text-align:center;background:#2563eb;color:#fff;font-size:12px;font-weight:600;padding:8px;border-radius:8px;text-decoration:none">🔗 查看节点</a>
                       <button style="flex:1;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;font-size:12px;font-weight:600;padding:8px;border-radius:8px;cursor:pointer" onclick="showToast('已添加订阅')">+ 订阅动态</button>
                     </div>
                   </div>
@@ -1055,9 +1102,9 @@ html, body { height: 100%; background: #e8eaf0; font-family: -apple-system, Blin
           <div style="background:#f8fafc;border-radius:12px;padding:12px 14px;margin-bottom:16px;text-align:center">
             <div style="font-size:12px;color:#64748b;margin-bottom:6px">订阅后可解锁 <strong style="color:#2563eb">12个</strong> 渠道的实时价格和采购链接</div>
             <div style="display:flex;justify-content:center;gap:12px;font-size:11px;color:#94a3b8">
-              <span>🏭 厂商直出</span>
-              <span>📊 数据平台</span>
-              <span>📦 贸易商报价</span>
+              <span>🏢 内部价格中心</span>
+              <span>📊 内部数据平台</span>
+              <span>🔐 企业授权报价</span>
               <span>📡 可信空间</span>
             </div>
           </div>
@@ -1145,7 +1192,7 @@ html, body { height: 100%; background: #e8eaf0; font-family: -apple-system, Blin
               </div>
               <span style="font-size:10px;background:#eff6ff;color:#3b82f6;border-radius:6px;padding:2px 7px">高匹配</span>
             </div>
-            <div style="font-size:11px;color:#64748b;line-height:1.6;margin-bottom:10px">包含：华东钓材库存周报 + 全国钓材产量月报 + 钓铁行业供需景气指数，建立供需平衡分析模型</div>
+            <div style="font-size:11px;color:#64748b;line-height:1.6;margin-bottom:10px">包含：华东钢材库存周报 + 全国钢材产量月报 + 钢铁行业供需景气指数，建立供需平衡分析模型</div>
             <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;flex-wrap:wrap">
               <span style="background:#eff6ff;color:#3b82f6;font-size:10px;border-radius:4px;padding:2px 6px">华东库存周报</span>
               <span style="background:#eff6ff;color:#3b82f6;font-size:10px;border-radius:4px;padding:2px 6px">产量月报</span>
@@ -1166,11 +1213,11 @@ html, body { height: 100%; background: #e8eaf0; font-family: -apple-system, Blin
               </div>
               <span style="font-size:10px;background:#fef3c7;color:#b45309;border-radius:6px;padding:2px 7px">中匹配</span>
             </div>
-            <div style="font-size:11px;color:#64748b;line-height:1.6;margin-bottom:10px">包含：铁矿石进口价格月报 + 焦炭价格周报 + 钓厂吸入成本指数，分析钢厂成本端对价格的支撑能力</div>
+            <div style="font-size:11px;color:#64748b;line-height:1.6;margin-bottom:10px">包含：铁矿石进口价格月报 + 焦炭价格周报 + 钢厂投入成本指数，分析钢厂成本端对价格的支撑能力</div>
             <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;flex-wrap:wrap">
               <span style="background:#fef3c7;color:#b45309;font-size:10px;border-radius:4px;padding:2px 6px">铁矿石进口价</span>
               <span style="background:#fef3c7;color:#b45309;font-size:10px;border-radius:4px;padding:2px 6px">焦炭价格周报</span>
-              <span style="background:#fef3c7;color:#b45309;font-size:10px;border-radius:4px;padding:2px 6px">钓厂成本指数</span>
+              <span style="background:#fef3c7;color:#b45309;font-size:10px;border-radius:4px;padding:2px 6px">钢厂成本指数</span>
             </div>
             <div style="display:flex;gap:8px">
               <button class="btn btn-primary btn-sm" onclick="showToast('已加入采购清单')">+ 加入清单</button>
@@ -1370,7 +1417,7 @@ html, body { height: 100%; background: #e8eaf0; font-family: -apple-system, Blin
             <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">
               <span style="font-size:10px;background:#eff6ff;color:#2563eb;padding:2px 7px;border-radius:4px">数据集</span>
               <span style="font-size:10px;background:#f0fdf4;color:#16a34a;padding:2px 7px;border-radius:4px">可交易</span>
-              <span style="font-size:10px;background:#f1f5f9;color:#64748b;padding:2px 7px;border-radius:4px">钉联外采</span>
+              <span style="font-size:10px;background:#f1f5f9;color:#64748b;padding:2px 7px;border-radius:4px">内部资产</span>
             </div>
             <div style="display:flex;gap:8px">
               <button class="btn btn-primary btn-sm" style="flex:1" onclick="showToast('已加入方案清单')">加入方案</button>
@@ -1402,7 +1449,7 @@ html, body { height: 100%; background: #e8eaf0; font-family: -apple-system, Blin
             <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">
               <span style="font-size:10px;background:#eff6ff;color:#2563eb;padding:2px 7px;border-radius:4px">专题包</span>
               <span style="font-size:10px;background:#f0fdf4;color:#16a34a;padding:2px 7px;border-radius:4px">可交易</span>
-              <span style="font-size:10px;background:#f1f5f9;color:#64748b;padding:2px 7px;border-radius:4px">钉联外采</span>
+              <span style="font-size:10px;background:#f1f5f9;color:#64748b;padding:2px 7px;border-radius:4px">可信空间</span>
             </div>
             <div style="display:flex;gap:8px">
               <button class="btn btn-primary btn-sm" style="flex:1" onclick="showToast('已加入方案清单')">加入方案</button>
@@ -2536,7 +2583,7 @@ const STEPS = [
       '数据采购的决策人是谁？需要哪些部门审批？'
     ],
     fields: [
-      { name: '主营产品类型', value: '热轧板、冷轧板、镇锌板、电工钓', status: 'filled' },
+      { name: '主营产品类型', value: '热轧板、冷轧板、镀锌板、电工钢', status: 'filled' },
       { name: '员工规模', value: '约22万人', status: 'filled' },
       { name: '采购部门负责人', value: '王经理（采购部）', status: 'filled' },
       { name: '组织架构层级', value: '集团总部 → 事业部 → 工厂', status: 'filled' },
@@ -2900,10 +2947,12 @@ let qcRecords = [
 
 // ===== Compare Mode =====
 const compareData = {
-  1: { name: '螺纹钢现货价格日报', type: '数据集', source: '钓联外采', coverage: '全国主要城市', freq: '日更新', period: '2019年至今', price: '面议', tradable: true, trusted: false, tags: ['价格类','实时性高'] },
-  2: { name: '华东钓材库存周报', type: '数据集', source: '钓联外采', coverage: '华东五省一市', freq: '周更新', period: '2020年至今', price: '面议', tradable: true, trusted: false, tags: ['库存类','区域覆盖'] },
-  3: { name: '钓铁供需景气指数月报', type: '专题包', source: '内部资产', coverage: '全国钓铁行业', freq: '月更新', period: '2018年至今', price: '面议', tradable: true, trusted: false, tags: ['宏观类','综合指数'] },
-  4: { name: '可信空间：螺纹钢交易流水', type: '数据集', source: '可信空间', coverage: '华钓交易数据', freq: '实时', period: '2022年至今', price: '面议', tradable: false, trusted: true, tags: ['交易类','可信空间'] }
+  1: { name: '螺纹钢现货价格日报', type: '数据集', source: '内部资产', coverage: '全国主要城市', freq: '日更新', period: '2019年至今', price: '面议', tradable: true, trusted: false, tags: ['价格类','实时性高'] },
+  2: { name: '华东钢材库存周报', type: '数据集', source: '内部资产', coverage: '华东五省一市', freq: '周更新', period: '2020年至今', price: '面议', tradable: true, trusted: false, tags: ['库存类','区域覆盖'] },
+  3: { name: '钢铁供需景气指数月报', type: '专题包', source: '内部资产', coverage: '全国钢铁行业', freq: '月更新', period: '2018年至今', price: '面议', tradable: true, trusted: false, tags: ['宏观类','综合指数'] },
+  4: { name: '可信空间：螺纹钢交易流水', type: '数据集', source: '可信空间', coverage: '华东钢贸联合体', freq: '实时', period: '2022年至今', price: '面议', tradable: false, trusted: true, tags: ['交易类','可信空间'] },
+  5: { name: '可信空间：铁矿石到港与库存流水', type: '数据集', source: '可信空间', coverage: '主要港口协同网络', freq: '日更新', period: '2021年至今', price: '面议', tradable: false, trusted: true, tags: ['库存类','上游成本'] },
+  6: { name: '可信空间：华东建材采购成交价带', type: '数据集', source: '可信空间', coverage: '华东制造协同平台', freq: '周更新', period: '2023年至今', price: '面议', tradable: false, trusted: true, tags: ['成交类','议价参考'] }
 };
 
 let compareModeOn = false;
@@ -3043,13 +3092,13 @@ function autoLocate() {
     function(pos) {
       // Simulate reverse geocoding with realistic mock addresses based on coords
       const mockAddresses = [
-        '上海市宝山区某钓材市场',
+        '上海市宝山区某钢材市场',
         '北京市丰台区某工业园区',
         '广州市天河区某材料市场',
-        '武汉市汉阳区某钓材交易中心',
+        '武汉市汉阳区某钢材交易中心',
         '成都市青羊区某工业基地',
         '天津市滨海新区某港口工业区',
-        '苏州工业园区某钓材仓库'
+        '苏州工业园区某钢材仓库'
       ];
       const addr = mockAddresses[Math.floor(Math.random() * mockAddresses.length)];
       input.value = addr;
